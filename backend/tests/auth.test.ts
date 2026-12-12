@@ -101,4 +101,42 @@ describe('Auth API', () => {
     const response = await request(ctx.app).get('/api/events');
     expect(response.status).toBe(401);
   });
+
+  it('rejects invalid or malformed JWT tokens', async () => {
+    const malformed = await request(ctx.app)
+      .get('/api/events')
+      .set('Authorization', 'Bearer invalid.jwt.token');
+    expect(malformed.status).toBe(401);
+
+    const wrongScheme = await request(ctx.app)
+      .get('/api/events')
+      .set('Authorization', 'Basic abc123');
+    expect(wrongScheme.status).toBe(401);
+  });
+
+  it('returns 401 when a valid JWT references a deleted or nonexistent user', async () => {
+    const registered = await request(ctx.app).post('/api/auth/register').send({
+      name: 'Ghost User',
+      email: 'ghost@example.com',
+      password: 'secret123'
+    });
+    ctx.db.prepare('DELETE FROM users WHERE id = ?').run(registered.body.user.id);
+
+    const meRes = await request(ctx.app)
+      .get('/api/auth/me')
+      .set('Authorization', `Bearer ${registered.body.token}`);
+    expect(meRes.status).toBe(401);
+  });
+
+  it('ignores client-supplied admin role during public registration', async () => {
+    const response = await request(ctx.app).post('/api/auth/register').send({
+      name: 'Attempted Escalation',
+      email: 'escalate@example.com',
+      password: 'secret123',
+      role: 'admin'
+    });
+
+    expect(response.status).toBe(201);
+    expect(response.body.user.role).toBe('user');
+  });
 });

@@ -11,6 +11,7 @@ frontend/.env
 dist/
 build/
 coverage/
+*.tsbuildinfo
 backend/dist/
 backend/coverage/
 frontend/dist/
