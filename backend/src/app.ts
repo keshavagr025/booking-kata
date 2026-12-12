@@ -12,16 +12,18 @@ import { createAuthRouter } from './routes/auth';
 import { createEventsRouter } from './routes/events';
 import { createBookingsRouter } from './routes/bookings';
 import { errorHandler } from './middleware/errorHandler';
+import { EventStreamService } from './realtime/eventStream';
 import type { AppConfig } from './types';
 
 export function createApp(db: SqliteDb, config: AppConfig) {
   const users = new UserRepository(db);
   const events = new EventRepository(db);
   const bookings = new BookingRepository(db);
+  const stream = new EventStreamService();
 
   const authService = new AuthService(users, config);
-  const eventService = new EventService(events, bookings, db);
-  const bookingService = new BookingService(db, events, bookings);
+  const eventService = new EventService(events, bookings, db, stream);
+  const bookingService = new BookingService(db, events, bookings, stream);
 
   const app = express();
   app.use(helmet());
@@ -33,7 +35,7 @@ export function createApp(db: SqliteDb, config: AppConfig) {
   });
 
   app.use('/api/auth', createAuthRouter(authService, config, users));
-  app.use('/api/events', createEventsRouter(eventService, bookingService, config, users));
+  app.use('/api/events', createEventsRouter(eventService, bookingService, config, users, stream));
   app.use('/api/bookings', createBookingsRouter(bookingService, config, users));
 
   app.use(errorHandler);

@@ -1,6 +1,7 @@
 import type { SqliteDb } from '../db/database';
 import { EventRepository } from '../repositories/eventRepository';
 import { BookingRepository } from '../repositories/bookingRepository';
+import type { EventStreamService } from '../realtime/eventStream';
 import { AppError, type BookingWithEvent } from '../types';
 import { isPast, nowIso } from '../utils/dates';
 import { parseStrictPositiveInteger } from '../utils/validation';
@@ -9,7 +10,8 @@ export class BookingService {
   constructor(
     private readonly db: SqliteDb,
     private readonly events: EventRepository,
-    private readonly bookings: BookingRepository
+    private readonly bookings: BookingRepository,
+    private readonly stream?: EventStreamService
   ) {}
 
   book(userId: number, eventId: number, tickets: unknown): BookingWithEvent {
@@ -39,10 +41,15 @@ export class BookingService {
         bookedAt: nowIso()
       });
 
-      return this.bookings.findByIdWithEvent(created.id)!;
+      return {
+        booking: this.bookings.findByIdWithEvent(created.id)!,
+        updatedEvent: this.events.findById(eventId)!
+      };
     });
 
-    return runBooking.immediate();
+    const { booking, updatedEvent } = runBooking.immediate();
+    this.stream?.publish('seats_updated', updatedEvent.id, updatedEvent);
+    return booking;
   }
 
   listMine(userId: number): BookingWithEvent[] {
@@ -67,10 +74,15 @@ export class BookingService {
 
       const timestamp = nowIso();
       this.bookings.markCancelled(bookingId, timestamp);
-      this.events.adjustSeats(booking.eventId, booking.tickets, timestamp);
-      return this.bookings.findByIdWithEvent(bookingId)!;
+      const updatedEvent = this.events.adjustSeats(booking.eventId, booking.tickets, timestamp);
+      return {
+        booking: this.bookings.findByIdWithEvent(bookingId)!,
+        updatedEvent
+      };
     });
 
-    return runCancel.immediate();
+    const { booking, updatedEvent } = runCancel.immediate();
+    this.stream?.publish('seats_updated', updatedEvent.id, updatedEvent);
+    return booking;
   }
 }

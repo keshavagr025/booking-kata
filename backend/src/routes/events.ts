@@ -3,6 +3,7 @@ import { EventService } from '../services/eventService';
 import { BookingService } from '../services/bookingService';
 import { requireAuth, requireRole } from '../middleware/auth';
 import type { UserRepository } from '../repositories/userRepository';
+import type { EventStreamService } from '../realtime/eventStream';
 import type { AppConfig } from '../types';
 import { parseNonNegativeNumber, parsePositiveIntId } from '../utils/validation';
 
@@ -10,11 +11,38 @@ export function createEventsRouter(
   eventService: EventService,
   bookingService: BookingService,
   config: AppConfig,
-  users?: UserRepository
+  users?: UserRepository,
+  stream?: EventStreamService
 ): Router {
   const router = Router();
   const auth = requireAuth(config, users);
+  const streamAuth = requireAuth(config, users, { allowQueryToken: true });
   const admin = requireRole('admin');
+
+  router.get('/stream', streamAuth, (req, res) => {
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache, no-transform');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders?.();
+    res.write(': connected\n\n');
+
+    const unsubscribe = stream
+      ? stream.subscribe((payload) => {
+          res.write(`data: ${JSON.stringify(payload)}\n\n`);
+        })
+      : () => undefined;
+
+    const heartbeat = setInterval(() => {
+      res.write(': ping\n\n');
+    }, 25_000);
+    heartbeat.unref?.();
+
+    req.on('close', () => {
+      clearInterval(heartbeat);
+      unsubscribe();
+    });
+  });
 
   router.use(auth);
 

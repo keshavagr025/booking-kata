@@ -1,6 +1,7 @@
 import type { SqliteDb } from '../db/database';
 import { EventRepository } from '../repositories/eventRepository';
 import { BookingRepository } from '../repositories/bookingRepository';
+import type { EventStreamService } from '../realtime/eventStream';
 import { AppError, type Event, type EventCategory, type EventSearchFilters } from '../types';
 import { nowIso } from '../utils/dates';
 import {
@@ -25,7 +26,8 @@ export class EventService {
   constructor(
     private readonly events: EventRepository,
     private readonly bookings: BookingRepository,
-    private readonly db?: SqliteDb
+    private readonly db?: SqliteDb,
+    private readonly stream?: EventStreamService
   ) {}
 
   listUpcoming(includePast = false): Event[] {
@@ -78,14 +80,18 @@ export class EventService {
     const parsed = this.parseInput(input);
     this.assertUniqueCode(parsed.eventCode);
     const timestamp = nowIso();
-    return this.events.create({ ...parsed, createdAt: timestamp, updatedAt: timestamp });
+    const created = this.events.create({ ...parsed, createdAt: timestamp, updatedAt: timestamp });
+    this.stream?.publish('event_created', created.id, created);
+    return created;
   }
 
   update(id: number, input: EventInput): Event {
     const existing = this.getById(id);
     const parsed = this.parseInput(this.mergePartial(input, existing));
     this.assertUniqueCode(parsed.eventCode, id);
-    return this.events.update(id, { ...parsed, updatedAt: nowIso() });
+    const updated = this.events.update(id, { ...parsed, updatedAt: nowIso() });
+    this.stream?.publish('event_updated', updated.id, updated);
+    return updated;
   }
 
   delete(id: number): void {
@@ -104,12 +110,15 @@ export class EventService {
     } else {
       runDelete();
     }
+    this.stream?.publish('event_deleted', id);
   }
 
   addSeats(id: number, seats: unknown): Event {
     this.getById(id);
     const validSeats = parseStrictPositiveInteger(seats, 'Seats must be a whole number of at least 1.');
-    return this.events.adjustSeats(id, validSeats, nowIso());
+    const updated = this.events.adjustSeats(id, validSeats, nowIso());
+    this.stream?.publish('seats_updated', updated.id, updated);
+    return updated;
   }
 
   private assertUniqueCode(eventCode: string, excludeId?: number): void {

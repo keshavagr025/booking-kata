@@ -11,14 +11,18 @@ declare global {
   }
 }
 
-export function requireAuth(config: AppConfig, users?: UserRepository) {
+export function requireAuth(
+  config: AppConfig,
+  users?: UserRepository,
+  options?: { allowQueryToken?: boolean }
+) {
   return (req: Request, _res: Response, next: NextFunction) => {
     const header = req.headers.authorization;
-    if (!header || !header.startsWith('Bearer ')) {
-      return next(new AppError(401, 'Authentication required.'));
-    }
+    const bearerToken = header && header.startsWith('Bearer ') ? header.slice('Bearer '.length).trim() : '';
+    const queryToken =
+      options?.allowQueryToken && typeof req.query.token === 'string' ? req.query.token.trim() : '';
+    const token = bearerToken || queryToken;
 
-    const token = header.slice('Bearer '.length).trim();
     if (!token) {
       return next(new AppError(401, 'Authentication required.'));
     }
