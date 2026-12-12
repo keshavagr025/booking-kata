@@ -1,13 +1,25 @@
 import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronUp, MapPin, Radio, RotateCcw, Search, SlidersHorizontal, Sparkles } from 'lucide-react';
+import {
+  Calendar,
+  ChevronDown,
+  ChevronUp,
+  MapPin,
+  Radio,
+  RotateCcw,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Ticket
+} from 'lucide-react';
 import { api } from '../api/client';
 import { EventCard } from '../components/EventCard';
 import { BookModal } from '../components/BookModal';
-import { HeroTicket3D } from '../components/HeroTicket3D';
+import { Tilt3D } from '../components/Tilt3D';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
 import type { EventItem, EventSearchParams } from '../types';
+import { formatCountdown, formatDateTime, formatMoney, getCategoryCover } from '../utils/eventStatus';
 
 const emptyFilters: EventSearchParams = {
   name: '',
@@ -112,6 +124,14 @@ export function Home() {
     [events, selectedId]
   );
 
+  const featuredEvent = useMemo(
+    () =>
+      events.find((item) => item.seatsAvailable > 0 && new Date(item.startsAt) > now) ??
+      events[0] ??
+      null,
+    [events, now]
+  );
+
   const stats = useMemo(() => {
     const totalSeats = events.reduce((sum, item) => sum + item.seatsAvailable, 0);
     const availableCount = events.filter((item) => item.seatsAvailable > 0 && new Date(item.startsAt) > now).length;
@@ -150,56 +170,106 @@ export function Home() {
 
   return (
     <section>
-      {/* Editorial Hero Banner */}
-      <div className="relative mb-6 overflow-hidden rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm sm:p-8">
-        <div className="pointer-events-none absolute -right-12 -top-12 h-56 w-56 rounded-full bg-indigo-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-12 left-1/3 h-48 w-48 rounded-full bg-rose-500/10 blur-3xl" />
+      {/* Cinematic Dark Stage Hero */}
+      <div className="relative overflow-hidden rounded-3xl bg-slate-950 px-6 pb-14 pt-8 text-white shadow-2xl sm:px-10 sm:pt-10">
+        {/* Stage Spotlight Accents */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-24 -top-24 h-80 w-80 rounded-full bg-indigo-600/30 blur-3xl"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-16 top-0 h-80 w-80 rounded-full bg-rose-500/20 blur-3xl"
+        />
 
-        <div className="relative flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+        <div className="relative grid gap-8 lg:grid-cols-[1.25fr_0.95fr] lg:items-center">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700 ring-1 ring-emerald-200">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-300">
               <Radio size={12} className={status === 'live' ? 'animate-pulse' : ''} />
-              {status === 'live' ? 'Live seat inventory synced' : 'EventHub Box Office'}
+              {status === 'live' ? 'Live sync active · Real-time seats' : 'EventHub Live Box Office'}
             </span>
-            <h1 className="font-display mt-3 text-3xl font-extrabold tracking-tight text-slate-900 sm:text-4xl">
-              Discover live events near you
+
+            <h1 className="font-display mt-4 text-3xl font-extrabold tracking-tight sm:text-5xl">
+              Live events. Zero wait.
             </h1>
-            <p className="mt-2 max-w-xl text-sm text-slate-600 sm:text-base">
-              Book concerts, conferences, sports, and theatre in seconds with real-time seat updates and instant confirmation.
+            <p className="mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+              Reserve seats for concerts, conferences, sports, and theatre with atomic checkout, 3D venue seat previews, and instant digital passes.
             </p>
-          </div>
 
-          <div className="flex flex-col items-center gap-4 lg:flex-row">
-            <div className="hidden xl:block">
-              <HeroTicket3D
-                title="LIVE PASS"
-                subtitle="3D Verified Entry"
-                seatsCount={stats.totalSeats}
-                live={status === 'live'}
-              />
-            </div>
-
-            <div className="grid w-full grid-cols-3 gap-3 sm:min-w-[310px] lg:w-auto">
-              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-center">
-                <p className="font-display text-2xl font-extrabold text-slate-900">{stats.total}</p>
-                <p className="text-[11px] font-medium text-slate-500">Events</p>
+            {/* Compact Live Metrics */}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <div className="rounded-2xl border border-white/10 bg-white/[0.06] px-4 py-2.5 backdrop-blur">
+                <p className="font-display text-xl font-extrabold text-white">{stats.total}</p>
+                <p className="text-[11px] text-slate-400">Events listed</p>
               </div>
-              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-center">
-                <p className="font-display text-2xl font-extrabold text-indigo-600">{stats.availableCount}</p>
-                <p className="text-[11px] font-medium text-indigo-700/80">On sale</p>
+              <div className="rounded-2xl border border-indigo-400/20 bg-indigo-500/10 px-4 py-2.5 backdrop-blur">
+                <p className="font-display text-xl font-extrabold text-indigo-300">{stats.availableCount}</p>
+                <p className="text-[11px] text-indigo-200/80">On sale now</p>
               </div>
-              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3.5 text-center">
-                <p className="font-display text-2xl font-extrabold text-emerald-600">{stats.totalSeats}</p>
-                <p className="text-[11px] font-medium text-emerald-700/80">Open seats</p>
+              <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/10 px-4 py-2.5 backdrop-blur">
+                <p className="font-display text-xl font-extrabold text-emerald-300">{stats.totalSeats}</p>
+                <p className="text-[11px] text-emerald-200/80">Open seats</p>
               </div>
             </div>
           </div>
+
+          {/* Right: Properly Proportioned Horizontal 3D Featured Spotlight Card */}
+          {featuredEvent && (
+            <Tilt3D maxTilt={7} className="w-full">
+              <div
+                className={`preserve-3d relative overflow-hidden rounded-3xl border border-white/20 bg-gradient-to-br ${getCategoryCover(
+                  featuredEvent.category
+                )} p-6 shadow-2xl`}
+              >
+                <div className="translate-z-10 flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-black/30 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-200 backdrop-blur">
+                    <Sparkles size={11} /> Featured Spotlight
+                  </span>
+                  <span className="rounded-full bg-white/20 px-2.5 py-0.5 font-mono text-[11px] font-bold">
+                    {featuredEvent.eventCode}
+                  </span>
+                </div>
+
+                <div className="translate-z-20 mt-4">
+                  <h2 className="font-display text-xl font-extrabold text-white sm:text-2xl">
+                    {featuredEvent.name}
+                  </h2>
+                  <p className="mt-1.5 flex items-center gap-1.5 text-xs text-white/90">
+                    <MapPin size={13} /> {featuredEvent.venue}
+                  </p>
+                  <p className="mt-1 flex items-center gap-1.5 text-xs text-white/80">
+                    <Calendar size={13} /> {formatDateTime(featuredEvent.startsAt)} ·{' '}
+                    <span className="font-semibold text-amber-200">{formatCountdown(featuredEvent.startsAt, now)}</span>
+                  </p>
+                </div>
+
+                <div className="translate-z-10 mt-5 flex items-center justify-between border-t border-dashed border-white/25 pt-4">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider text-white/75">
+                      {featuredEvent.seatsAvailable} seats left
+                    </p>
+                    <p className="font-display text-2xl font-extrabold">{formatMoney(featuredEvent.ticketPrice)}</p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={featuredEvent.seatsAvailable <= 0 || new Date(featuredEvent.startsAt) <= now}
+                    onClick={() => setSelectedId(featuredEvent.id)}
+                    className="inline-flex items-center gap-1.5 rounded-2xl bg-white px-4 py-2.5 text-xs font-bold text-slate-950 shadow-lg transition hover:bg-amber-100 disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    <Ticket size={14} /> Quick Book
+                  </button>
+                </div>
+              </div>
+            </Tilt3D>
+          )}
         </div>
+      </div>
 
-        {/* Unified Pill Search Bar */}
-        <form onSubmit={onSearch} className="relative mt-6">
-          <div className="flex flex-col gap-2 rounded-2xl border border-slate-200 bg-slate-50/70 p-2 shadow-inner sm:flex-row sm:items-center">
-            <div className="flex flex-1 items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200/70">
+      {/* Floating Search & Filter Dock */}
+      <div className="relative z-10 mx-2 -mt-7 mb-7 rounded-3xl border border-slate-200/90 bg-white p-4 shadow-xl shadow-slate-900/5 sm:mx-6 sm:p-5">
+        <form onSubmit={onSearch}>
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="flex flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-indigo-500 focus-within:bg-white">
               <Search size={16} className="shrink-0 text-slate-400" />
               <input
                 aria-label="Event name"
@@ -210,8 +280,8 @@ export function Home() {
               />
             </div>
 
-            <div className="flex flex-1 items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-slate-200/70">
-              <MapPin size={16} className="shrink-0 text-rose-400" />
+            <div className="flex flex-1 items-center gap-2 rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 focus-within:border-indigo-500 focus-within:bg-white">
+              <MapPin size={16} className="shrink-0 text-rose-500" />
               <input
                 aria-label="Venue"
                 placeholder="Any venue"
@@ -225,7 +295,7 @@ export function Home() {
               aria-label="Category"
               value={filters.category}
               onChange={(change) => setFilters({ ...filters, category: change.target.value })}
-              className="rounded-xl bg-white px-3 py-2 text-sm font-medium text-slate-700 ring-1 ring-slate-200/70 focus:outline-none"
+              className="rounded-2xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slate-700 focus:border-indigo-500 focus:bg-white focus:outline-none"
             >
               <option value="">All categories</option>
               <option value="concert">Concert</option>
@@ -238,14 +308,14 @@ export function Home() {
             <div className="flex items-center gap-1.5">
               <button
                 type="submit"
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-500 sm:flex-initial"
+                className="btn-3d inline-flex flex-1 items-center justify-center gap-1.5 rounded-2xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 sm:flex-initial"
               >
                 <Search size={15} /> Search
               </button>
               <button
                 type="button"
                 onClick={() => setShowAdvanced((open) => !open)}
-                className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition ${
+                className={`inline-flex items-center gap-1.5 rounded-2xl border px-3.5 py-2.5 text-xs font-semibold transition ${
                   showAdvanced || advancedCount > 0
                     ? 'border-indigo-200 bg-indigo-50 text-indigo-700'
                     : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
@@ -259,7 +329,7 @@ export function Home() {
                 type="button"
                 onClick={() => void onReset()}
                 aria-label="Clear filters"
-                className="inline-flex items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-50"
+                className="inline-flex items-center justify-center gap-1 rounded-2xl border border-slate-200 bg-white px-3.5 py-2.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
               >
                 <RotateCcw size={13} /> Clear
               </button>
@@ -267,28 +337,28 @@ export function Home() {
           </div>
 
           {showAdvanced && (
-            <div className="mt-3 grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 md:grid-cols-4">
-              <label className="block text-xs font-medium text-slate-600">
+            <div className="mt-3 grid gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2 md:grid-cols-4">
+              <label className="block text-xs font-semibold text-slate-600">
                 From date
                 <input
                   aria-label="From date"
                   type="datetime-local"
                   value={filters.dateFrom}
                   onChange={(change) => setFilters({ ...filters, dateFrom: change.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 />
               </label>
-              <label className="block text-xs font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-600">
                 To date
                 <input
                   aria-label="To date"
                   type="datetime-local"
                   value={filters.dateTo}
                   onChange={(change) => setFilters({ ...filters, dateTo: change.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 />
               </label>
-              <label className="block text-xs font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-600">
                 Min price
                 <input
                   aria-label="Min price"
@@ -298,10 +368,10 @@ export function Home() {
                   placeholder="0"
                   value={filters.minPrice}
                   onChange={(change) => setFilters({ ...filters, minPrice: change.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 />
               </label>
-              <label className="block text-xs font-medium text-slate-600">
+              <label className="block text-xs font-semibold text-slate-600">
                 Max price
                 <input
                   aria-label="Max price"
@@ -311,7 +381,7 @@ export function Home() {
                   placeholder="Any"
                   value={filters.maxPrice}
                   onChange={(change) => setFilters({ ...filters, maxPrice: change.target.value })}
-                  className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900"
+                  className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900"
                 />
               </label>
             </div>
@@ -319,8 +389,8 @@ export function Home() {
         </form>
 
         {/* Category Pills + Past Toggle */}
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap gap-2">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3.5">
+          <div className="flex flex-wrap gap-1.5">
             {QUICK_CATEGORIES.map((cat) => {
               const active = filters.category === cat.value;
               return (
@@ -328,7 +398,7 @@ export function Home() {
                   key={cat.label}
                   type="button"
                   onClick={() => void onQuickCategory(cat.value)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-semibold transition ${
+                  className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition ${
                     active
                       ? 'bg-slate-900 text-white shadow-sm'
                       : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 hover:text-slate-900'

@@ -1,9 +1,11 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from 'react';
+import { Download, LayoutGrid, Pencil, PlusCircle, Table2, Trash2 } from 'lucide-react';
 import { api } from '../api/client';
 import { EventCard } from '../components/EventCard';
 import { BookModal } from '../components/BookModal';
 import { useRealtime } from '../context/RealtimeContext';
 import type { EventCategory, EventItem } from '../types';
+import { formatDateTime, formatMoney } from '../utils/eventStatus';
 
 interface EventFormState {
   eventCode: string;
@@ -30,6 +32,7 @@ export function Admin() {
   const [events, setEvents] = useState<EventItem[]>([]);
   const [form, setForm] = useState<EventFormState>(emptyForm);
   const [editingId, setEditingId] = useState<number | null>(null);
+  const [viewMode, setViewMode] = useState<'grid' | 'table'>('grid');
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
   const [selectedId, setSelectedId] = useState<number | null>(null);
@@ -79,13 +82,52 @@ export function Admin() {
     const upcoming = events.filter((e) => new Date(e.startsAt) > now).length;
     const soldOut = events.filter((e) => e.seatsAvailable === 0).length;
     const totalSeats = events.reduce((sum, e) => sum + e.seatsAvailable, 0);
-    return { total: events.length, upcoming, soldOut, totalSeats };
+    const potentialRevenue = events.reduce((sum, e) => sum + e.seatsAvailable * e.ticketPrice, 0);
+    return { total: events.length, upcoming, soldOut, totalSeats, potentialRevenue };
   }, [events, now]);
 
   function toLocalInput(iso: string): string {
     const date = new Date(iso);
     const pad = (value: number) => String(value).padStart(2, '0');
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  function startEdit(item: EventItem) {
+    setEditingId(item.id);
+    setForm({
+      eventCode: item.eventCode,
+      name: item.name,
+      venue: item.venue,
+      category: item.category,
+      startsAt: toLocalInput(item.startsAt),
+      ticketPrice: item.ticketPrice,
+      seatsAvailable: item.seatsAvailable
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function exportCsv() {
+    const rows = [
+      ['ID', 'Event Code', 'Name', 'Venue', 'Category', 'Starts At', 'Ticket Price', 'Seats Available'],
+      ...events.map((e) => [
+        e.id,
+        e.eventCode,
+        `"${e.name.replace(/"/g, '""')}"`,
+        `"${e.venue.replace(/"/g, '""')}"`,
+        e.category,
+        e.startsAt,
+        e.ticketPrice,
+        e.seatsAvailable
+      ])
+    ];
+    const csv = rows.map((r) => r.join(',')).join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'eventhub-inventory.csv';
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   async function onSubmit(event: FormEvent) {
@@ -178,26 +220,32 @@ export function Admin() {
           <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Operations</p>
           <h1 className="font-display mt-1 text-3xl font-extrabold text-slate-900">Admin console</h1>
           <p className="mt-1 text-sm text-slate-500">
-            Create, update, and delete events, or release additional seats in real time.
+            Create, update, and delete events, inspect live inventory analytics, and export CSV reports.
           </p>
         </div>
 
-        <div className="grid grid-cols-4 gap-2.5">
-          <div className="rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-center">
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-5">
+          <div className="rounded-2xl border border-slate-100 bg-slate-50 px-3 py-2.5 text-center">
             <p className="font-display text-lg font-extrabold text-slate-900">{summary.total}</p>
             <p className="text-[11px] font-medium text-slate-500">Total</p>
           </div>
-          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-center">
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 px-3 py-2.5 text-center">
             <p className="font-display text-lg font-extrabold text-indigo-600">{summary.upcoming}</p>
             <p className="text-[11px] font-medium text-indigo-700/80">Upcoming</p>
           </div>
-          <div className="rounded-2xl border border-rose-100 bg-rose-50/70 px-3.5 py-2.5 text-center">
+          <div className="rounded-2xl border border-rose-100 bg-rose-50/70 px-3 py-2.5 text-center">
             <p className="font-display text-lg font-extrabold text-rose-600">{summary.soldOut}</p>
             <p className="text-[11px] font-medium text-rose-700/80">Sold out</p>
           </div>
-          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5 text-center">
+          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3 py-2.5 text-center">
             <p className="font-display text-lg font-extrabold text-emerald-600">{summary.totalSeats}</p>
             <p className="text-[11px] font-medium text-emerald-700/80">Open seats</p>
+          </div>
+          <div className="col-span-2 rounded-2xl border border-amber-100 bg-amber-50/70 px-3 py-2.5 text-center sm:col-span-1">
+            <p className="font-display text-lg font-extrabold text-amber-700">
+              {formatMoney(summary.potentialRevenue)}
+            </p>
+            <p className="text-[11px] font-medium text-amber-800/80">Remaining cap</p>
           </div>
         </div>
       </div>
@@ -318,7 +366,7 @@ export function Admin() {
             <button
               type="submit"
               disabled={busy}
-              className="flex-1 rounded-2xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 disabled:opacity-60"
+              className="btn-3d flex-1 rounded-2xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
             >
               {editingId !== null ? 'Update event' : 'Add event'}
             </button>
@@ -337,36 +385,126 @@ export function Admin() {
           </div>
         </form>
 
-        {/* Right Live Event Grid */}
-        <div className="grid gap-5 sm:grid-cols-2">
-          {events.map((eventItem) => (
-            <EventCard
-              key={eventItem.id}
-              event={eventItem}
-              isAdmin
-              isRecentlyUpdated={recentUpdatedIds.has(eventItem.id)}
-              now={now}
-              onBook={(item) => setSelectedId(item.id)}
-              onEdit={(item) => {
-                setEditingId(item.id);
-                setForm({
-                  eventCode: item.eventCode,
-                  name: item.name,
-                  venue: item.venue,
-                  category: item.category,
-                  startsAt: toLocalInput(item.startsAt),
-                  ticketPrice: item.ticketPrice,
-                  seatsAvailable: item.seatsAvailable
-                });
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-              }}
-              onDelete={setDeleteTarget}
-              onAddSeats={(item) => {
-                setSeatTarget(item);
-                setSeatInput('50');
-              }}
-            />
-          ))}
+        {/* Right Live Event Grid or Table */}
+        <div>
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex rounded-2xl border border-slate-200 bg-white p-1 shadow-sm">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === 'grid' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid size={13} /> Cards
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                  viewMode === 'table' ? 'bg-slate-900 text-white' : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <Table2 size={13} /> Table
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={exportCsv}
+              className="inline-flex items-center gap-1.5 rounded-2xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-50"
+            >
+              <Download size={13} /> Export CSV
+            </button>
+          </div>
+
+          {viewMode === 'grid' ? (
+            <div className="grid gap-5 sm:grid-cols-2">
+              {events.map((eventItem) => (
+                <EventCard
+                  key={eventItem.id}
+                  event={eventItem}
+                  isAdmin
+                  isRecentlyUpdated={recentUpdatedIds.has(eventItem.id)}
+                  now={now}
+                  onBook={(item) => setSelectedId(item.id)}
+                  onEdit={startEdit}
+                  onDelete={setDeleteTarget}
+                  onAddSeats={(item) => {
+                    setSeatTarget(item);
+                    setSeatInput('50');
+                  }}
+                />
+              ))}
+            </div>
+          ) : (
+            <div className="overflow-x-auto rounded-3xl border border-slate-200 bg-white shadow-sm">
+              <table className="w-full text-left text-xs">
+                <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
+                  <tr>
+                    <th className="px-4 py-3">Code</th>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Schedule</th>
+                    <th className="px-4 py-3">Price</th>
+                    <th className="px-4 py-3">Seats</th>
+                    <th className="px-4 py-3 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {events.map((item) => (
+                    <tr key={item.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3 font-mono font-bold text-indigo-700">{item.eventCode}</td>
+                      <td className="px-4 py-3">
+                        <p className="font-semibold text-slate-900">{item.name}</p>
+                        <p className="text-slate-500">{item.venue}</p>
+                      </td>
+                      <td className="px-4 py-3 text-slate-600">{formatDateTime(item.startsAt)}</td>
+                      <td className="px-4 py-3 font-semibold text-slate-900">{formatMoney(item.ticketPrice)}</td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-semibold ${
+                            item.seatsAvailable === 0
+                              ? 'bg-rose-50 text-rose-700'
+                              : 'bg-emerald-50 text-emerald-700'
+                          }`}
+                        >
+                          {item.seatsAvailable}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <div className="flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEdit(item)}
+                            className="rounded-lg border border-slate-200 px-2 py-1 font-semibold text-slate-700 hover:bg-slate-100"
+                          >
+                            <Pencil size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSeatTarget(item);
+                              setSeatInput('50');
+                            }}
+                            className="rounded-lg border border-indigo-200 bg-indigo-50 px-2 py-1 font-semibold text-indigo-700 hover:bg-indigo-100"
+                          >
+                            <PlusCircle size={12} />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeleteTarget(item)}
+                            className="rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 font-semibold text-rose-700 hover:bg-rose-100"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </div>
 

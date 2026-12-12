@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Calendar, MapPin, Minus, Plus, Radio, X } from 'lucide-react';
 import type { EventItem } from '../types';
 import { formatDateTime, formatMoney, getCategoryCover, hasStarted } from '../utils/eventStatus';
+import { SeatMap3D } from './SeatMap3D';
 
 interface BookModalProps {
   event: EventItem;
@@ -59,7 +60,7 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
 
   return (
     <div
-      className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/60 p-4 backdrop-blur-sm"
       role="dialog"
       aria-modal="true"
       aria-labelledby="book-modal-title"
@@ -68,7 +69,7 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
         onSubmit={handleSubmit}
         className="w-full max-w-md overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl"
       >
-        <div className={`bg-gradient-to-r ${getCategoryCover(event.category)} px-6 py-5 text-white`}>
+        <div className={`bg-gradient-to-r ${getCategoryCover(event.category)} px-6 py-4 text-white`}>
           <div className="flex items-start justify-between gap-4">
             <div>
               <div className="flex items-center gap-2">
@@ -79,7 +80,7 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
                   <Radio size={10} /> Live seats
                 </span>
               </div>
-              <h2 id="book-modal-title" className="font-display mt-2 text-xl font-extrabold">
+              <h2 id="book-modal-title" className="font-display mt-1.5 text-xl font-extrabold">
                 Book tickets
               </h2>
               <p className="text-sm text-white/90">{event.name}</p>
@@ -95,30 +96,39 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
           </div>
         </div>
 
-        <div className="p-6">
-          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+        <div className="space-y-4 p-6">
+          <div className="rounded-2xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600">
             <p className="flex items-center gap-1.5 font-semibold text-slate-900">
               <MapPin size={13} className="text-rose-500" /> {event.venue}
             </p>
             <p className="mt-1 flex items-center gap-1.5">
               <Calendar size={13} className="text-indigo-500" /> {formatDateTime(event.startsAt)}
             </p>
-            <p className={`mt-2 font-semibold ${soldOut ? 'text-rose-600' : 'text-emerald-700'}`}>
+            <p className={`mt-1.5 font-semibold ${soldOut ? 'text-rose-600' : 'text-emerald-700'}`}>
               {soldOut ? 'Sold out' : `${event.seatsAvailable} seats available`} · {formatMoney(event.ticketPrice)} each
             </p>
           </div>
 
-          <div className="mt-5">
+          <SeatMap3D
+            seatsAvailable={event.seatsAvailable}
+            selectedTickets={isValidTickets ? parsedTickets : 0}
+            onSelectCount={(count) => {
+              setTicketInput(String(count));
+              setError('');
+            }}
+          />
+
+          <div>
             <label htmlFor="ticket-count-input" className="block text-sm font-semibold text-slate-800">
               Number of tickets
             </label>
-            <div className="mt-2 flex items-center gap-2">
+            <div className="mt-1.5 flex items-center gap-2">
               <button
                 type="button"
                 aria-label="Decrease tickets"
                 disabled={soldOut || started || !Number.isInteger(parsedTickets) || parsedTickets <= 1}
                 onClick={() => stepTickets(-1)}
-                className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-2xl border border-slate-200 bg-white p-2.5 text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40"
               >
                 <Minus size={16} />
               </button>
@@ -133,21 +143,21 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
                   setTicketInput(change.target.value);
                   setError('');
                 }}
-                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-lg font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-3 py-2 text-center text-lg font-bold text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
               />
               <button
                 type="button"
                 aria-label="Increase tickets"
                 disabled={soldOut || started || (Number.isInteger(parsedTickets) && parsedTickets >= event.seatsAvailable)}
                 onClick={() => stepTickets(1)}
-                className="rounded-2xl border border-slate-200 bg-white p-3 text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40"
+                className="rounded-2xl border border-slate-200 bg-white p-2.5 text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-40"
               >
                 <Plus size={16} />
               </button>
             </div>
           </div>
 
-          <div className="mt-4 flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm">
+          <div className="flex items-center justify-between rounded-2xl border border-indigo-100 bg-indigo-50/70 px-4 py-3 text-sm">
             <span className="font-medium text-slate-700">Total amount</span>
             <span className="font-display text-xl font-extrabold text-indigo-700" data-testid="booking-total">
               {isValidTickets ? formatMoney(totalAmount) : '—'}
@@ -155,19 +165,19 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
           </div>
 
           {soldOut ? (
-            <p className="mt-3 text-sm font-medium text-rose-600">This event just sold out.</p>
+            <p className="text-sm font-medium text-rose-600">This event just sold out.</p>
           ) : started ? (
-            <p className="mt-3 text-sm font-medium text-rose-600">This event has already started.</p>
+            <p className="text-sm font-medium text-rose-600">This event has already started.</p>
           ) : (
             !isValidTickets && (
-              <p className="mt-3 text-sm font-medium text-amber-700">
+              <p className="text-sm font-medium text-amber-700">
                 Please enter a whole number from 1 to {event.seatsAvailable}.
               </p>
             )
           )}
-          {error && <p className="mt-3 text-sm font-medium text-rose-600">{error}</p>}
+          {error && <p className="text-sm font-medium text-rose-600">{error}</p>}
 
-          <div className="mt-6 flex gap-3">
+          <div className="flex gap-3 pt-1">
             <button
               type="button"
               onClick={onClose}
