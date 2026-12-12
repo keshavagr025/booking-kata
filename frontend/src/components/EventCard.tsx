@@ -1,6 +1,6 @@
 import { MapPin, Clock, Armchair } from 'lucide-react';
 import type { EventItem } from '../types';
-import { canBook, CATEGORY_STYLES, formatDateTime, formatMoney, hasStarted } from '../utils/eventStatus';
+import { canBook, formatDateTime, formatMoney, getCategoryStyle, hasStarted } from '../utils/eventStatus';
 
 interface EventCardProps {
   event: EventItem;
@@ -26,7 +26,7 @@ export function EventCard({ event, isAdmin, onBook, onEdit, onDelete, onAddSeats
           <p className="font-mono text-xs tracking-widest text-amber-300">{event.eventCode}</p>
           <h3 className="mt-1 text-lg font-semibold text-white">{event.name}</h3>
         </div>
-        <span className={`rounded-full px-3 py-1 text-xs font-medium ring-1 ${CATEGORY_STYLES[event.category]}`}>
+        <span className={`rounded-full px-3 py-1 text-xs font-medium capitalize ring-1 ${getCategoryStyle(event.category)}`}>
           {event.category}
         </span>
       </div>

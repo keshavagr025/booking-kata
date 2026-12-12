@@ -40,7 +40,8 @@ export const api = {
   login: (payload: { email: string; password: string }) =>
     request<AuthResponse>('/api/auth/login', { method: 'POST', body: JSON.stringify(payload) }),
   me: () => request<{ user: User }>('/api/auth/me'),
-  events: () => request<{ events: EventItem[] }>('/api/events'),
+  events: (includePast = false) =>
+    request<{ events: EventItem[] }>(includePast ? '/api/events?includePast=true' : '/api/events'),
   searchEvents: (params: EventSearchParams) => {
     const query = new URLSearchParams();
     Object.entries(params).forEach(([key, value]) => {
