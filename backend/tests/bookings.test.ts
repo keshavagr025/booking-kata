@@ -164,4 +164,66 @@ describe('Bookings API', () => {
 
     expect(response.status).toBe(403);
   });
+
+  it('prevents cancelling a booking after the event has started', async () => {
+    const { event } = await createBookableEvent(10, futureIso(5), 25);
+    const user = await registerUser(ctx.app);
+
+    const booked = await request(ctx.app)
+      .post(`/api/events/${event.id}/book`)
+      .set({ Authorization: `Bearer ${user.token}` })
+      .send({ tickets: 2 });
+    expect(booked.status).toBe(201);
+
+    // Move event start time into the past directly in DB to simulate time passing
+    ctx.db.prepare('UPDATE events SET starts_at = ? WHERE id = ?').run(pastIso(), event.id);
+
+    const cancelAfterStart = await request(ctx.app)
+      .post(`/api/bookings/${booked.body.booking.id}/cancel`)
+      .set({ Authorization: `Bearer ${user.token}` });
+
+    expect(cancelAfterStart.status).toBe(400);
+    expect(cancelAfterStart.body.error).toMatch(/started/i);
+
+    const eventRes = await request(ctx.app)
+      .get(`/api/events/${event.id}`)
+      .set({ Authorization: `Bearer ${user.token}` });
+    expect(eventRes.body.event.seatsAvailable).toBe(8);
+  });
+
+  it('snapshots totalPrice at booking time without floating-point drift and validates ticket types', async () => {
+    const { event, adminToken } = await createBookableEvent(10, futureIso(8), 19.99);
+    const user = await registerUser(ctx.app);
+
+    const invalidString = await request(ctx.app)
+      .post(`/api/events/${event.id}/book`)
+      .set({ Authorization: `Bearer ${user.token}` })
+      .send({ tickets: '2' });
+    expect(invalidString.status).toBe(400);
+
+    const invalidBool = await request(ctx.app)
+      .post(`/api/events/${event.id}/book`)
+      .set({ Authorization: `Bearer ${user.token}` })
+      .send({ tickets: true });
+    expect(invalidBool.status).toBe(400);
+
+    const booked = await request(ctx.app)
+      .post(`/api/events/${event.id}/book`)
+      .set({ Authorization: `Bearer ${user.token}` })
+      .send({ tickets: 3 });
+    expect(booked.status).toBe(201);
+    expect(booked.body.booking.totalPrice).toBe(59.97);
+
+    // Admin changes price afterwards; existing booking keeps price at booking time
+    await request(ctx.app)
+      .put(`/api/events/${event.id}`)
+      .set({ Authorization: `Bearer ${adminToken}` })
+      .send({ ticketPrice: 99 });
+
+    const mine = await request(ctx.app)
+      .get('/api/bookings/me')
+      .set({ Authorization: `Bearer ${user.token}` });
+    expect(mine.body.bookings[0].totalPrice).toBe(59.97);
+    expect(mine.body.bookings[0].category).toBe('sports');
+  });
 });
