@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
-import { Ticket } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Ticket } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Register() {
@@ -9,6 +9,7 @@ export function Register() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -32,67 +33,113 @@ export function Register() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-md rounded-3xl border border-white/15 bg-slate-900/80 p-8 shadow-2xl backdrop-blur-xl"
-      >
-        <div className="mb-6 flex items-center gap-3.5">
-          <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-slate-950 shadow-lg shadow-violet-500/25">
-            <Ticket size={22} />
-          </span>
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-200/70 lg:grid-cols-2">
+        {/* Brand Showcase Panel */}
+        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-rose-500 via-violet-600 to-indigo-700 p-10 text-white lg:flex">
           <div>
-            <h1 className="text-2xl font-extrabold text-white">Create account</h1>
-            <p className="text-sm text-slate-400">Book concerts, sports, theatre &amp; more</p>
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+              Join EventHub
+            </span>
+            <h2 className="font-display mt-6 text-3xl font-extrabold leading-tight">
+              Book your favorite shows in a couple of clicks.
+            </h2>
+            <p className="mt-3 text-sm text-indigo-100">
+              Create your free account to explore live schedules, lock in tickets, and manage all reservations in one place.
+            </p>
           </div>
+          <ul className="space-y-3 text-sm text-white/90">
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+              Zero hidden steps — instant digital ticket confirmation
+            </li>
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+              Search by name, venue, category, date &amp; price
+            </li>
+          </ul>
         </div>
 
-        <label className="block text-sm font-medium text-slate-200">
-          Name
-          <input
-            required
-            value={name}
-            onChange={(change) => setName(change.target.value)}
-            className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/90 px-3.5 py-2.5 text-white"
-          />
-        </label>
-        <label className="mt-4 block text-sm font-medium text-slate-200">
-          Email
-          <input
-            type="email"
-            required
-            value={email}
-            onChange={(change) => setEmail(change.target.value)}
-            className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/90 px-3.5 py-2.5 text-white"
-          />
-        </label>
-        <label className="mt-4 block text-sm font-medium text-slate-200">
-          Password
-          <input
-            type="password"
-            required
-            minLength={6}
-            value={password}
-            onChange={(change) => setPassword(change.target.value)}
-            className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/90 px-3.5 py-2.5 text-white"
-          />
-        </label>
+        {/* Registration Form */}
+        <form onSubmit={onSubmit} className="p-8 sm:p-10">
+          <div className="mb-7 flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-rose-500 text-white shadow-md shadow-indigo-500/20">
+              <Ticket size={20} />
+            </span>
+            <div>
+              <h1 className="font-display text-2xl font-extrabold text-slate-900">Create account</h1>
+              <p className="text-sm text-slate-500">Start booking upcoming events</p>
+            </div>
+          </div>
 
-        {error && <p className="mt-4 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p>}
+          <label className="block text-sm font-semibold text-slate-700">
+            Name
+            <input
+              required
+              placeholder="Your full name"
+              value={name}
+              onChange={(change) => setName(change.target.value)}
+              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <label className="mt-4 block text-sm font-semibold text-slate-700">
+            Email
+            <input
+              type="email"
+              required
+              placeholder="you@example.com"
+              value={email}
+              onChange={(change) => setEmail(change.target.value)}
+              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <div className="mt-4">
+            <label htmlFor="register-password" className="block text-sm font-semibold text-slate-700">
+              Password
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="register-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                placeholder="At least 6 characters"
+                value={password}
+                onChange={(change) => setPassword(change.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 pr-10 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide characters' : 'Reveal characters'}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
 
-        <button
-          type="submit"
-          disabled={busy}
-          className="mt-6 w-full rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 py-2.5 font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:from-violet-400 hover:to-indigo-400 disabled:opacity-60"
-        >
-          {busy ? 'Creating…' : 'Register'}
-        </button>
-        <p className="mt-4 text-center text-sm text-slate-400">
-          Already have an account?{' '}
-          <Link to="/login" className="font-medium text-amber-300 hover:underline">
-            Log in
-          </Link>
-        </p>
-      </form>
+          {error && (
+            <p className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700">
+              {error}
+            </p>
+          )}
+
+          <button
+            type="submit"
+            disabled={busy}
+            className="mt-6 w-full rounded-2xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-500 disabled:opacity-60"
+          >
+            {busy ? 'Creating…' : 'Register'}
+          </button>
+
+          <p className="mt-5 text-center text-sm text-slate-500">
+            Already have an account?{' '}
+            <Link to="/login" className="font-semibold text-indigo-600 hover:underline">
+              Log in
+            </Link>
+          </p>
+        </form>
+      </div>
     </div>
   );
 }

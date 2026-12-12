@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { Radio, ShieldCheck, Ticket, User as UserIcon } from 'lucide-react';
+import { CheckCircle2, Eye, EyeOff, Radio, ShieldCheck, Ticket, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 
 export function Login() {
@@ -9,6 +9,7 @@ export function Login() {
   const location = useLocation();
   const [email, setEmail] = useState('guest@eventhub.com');
   const [password, setPassword] = useState('Guest@123');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -33,67 +34,108 @@ export function Login() {
 
   return (
     <div className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-4 flex justify-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-            <Radio size={12} className="animate-pulse" /> EventHub Live Box Office
-          </span>
+      <div className="grid w-full max-w-4xl overflow-hidden rounded-3xl border border-slate-200/80 bg-white shadow-2xl shadow-slate-200/70 lg:grid-cols-2">
+        {/* Brand Showcase Panel */}
+        <div className="relative hidden flex-col justify-between bg-gradient-to-br from-indigo-600 via-violet-600 to-rose-500 p-10 text-white lg:flex">
+          <div>
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold backdrop-blur">
+              <Radio size={12} className="animate-pulse text-emerald-300" />
+              Real-time Ticket Inventory
+            </div>
+            <h2 className="font-display mt-6 text-3xl font-extrabold leading-tight">
+              Your front-row pass to unforgettable live events.
+            </h2>
+            <p className="mt-3 text-sm text-indigo-100">
+              Browse concerts, conferences, sports, and theatre with live seat syncing and instant ticket management.
+            </p>
+          </div>
+
+          <ul className="space-y-3 text-sm text-white/90">
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+              Live seat counts synced across all open sessions
+            </li>
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+              Instant confirmation &amp; digital booking passes
+            </li>
+            <li className="flex items-center gap-2.5">
+              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+              Flexible pre-event cancellation with automatic seat return
+            </li>
+          </ul>
         </div>
 
-        <form
-          onSubmit={onSubmit}
-          className="rounded-3xl border border-white/15 bg-slate-900/80 p-8 shadow-2xl backdrop-blur-xl"
-        >
-          <div className="mb-6 flex items-center gap-3.5">
-            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-violet-500 via-fuchsia-500 to-amber-400 text-slate-950 shadow-lg shadow-violet-500/25">
-              <Ticket size={22} />
+        {/* Auth Form Panel */}
+        <form onSubmit={onSubmit} className="p-8 sm:p-10">
+          <div className="mb-7 flex items-center gap-3">
+            <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-indigo-600 to-rose-500 text-white shadow-md shadow-indigo-500/20">
+              <Ticket size={20} />
             </span>
             <div>
-              <h1 className="text-2xl font-extrabold text-white">Welcome back</h1>
-              <p className="text-sm text-slate-400">Sign in for live seat booking &amp; management</p>
+              <h1 className="font-display text-2xl font-extrabold text-slate-900">Welcome back</h1>
+              <p className="text-sm text-slate-500">Sign in to EventHub</p>
             </div>
           </div>
 
-          <label className="block text-sm font-medium text-slate-200">
+          <label className="block text-sm font-semibold text-slate-700">
             Email
             <input
               type="email"
               required
               value={email}
               onChange={(change) => setEmail(change.target.value)}
-              className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/90 px-3.5 py-2.5 text-white"
-            />
-          </label>
-          <label className="mt-4 block text-sm font-medium text-slate-200">
-            Password
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(change) => setPassword(change.target.value)}
-              className="mt-2 w-full rounded-xl border border-white/10 bg-slate-950/90 px-3.5 py-2.5 text-white"
+              className="mt-1.5 w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
             />
           </label>
 
-          {error && <p className="mt-4 rounded-xl bg-rose-500/10 px-3 py-2 text-sm text-rose-300">{error}</p>}
+          <div className="mt-4">
+            <label htmlFor="login-password" className="block text-sm font-semibold text-slate-700">
+              Password
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="login-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(change) => setPassword(change.target.value)}
+                className="w-full rounded-2xl border border-slate-200 bg-slate-50 px-4 py-2.5 pr-10 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              />
+              <button
+                type="button"
+                aria-label={showPassword ? 'Hide characters' : 'Reveal characters'}
+                onClick={() => setShowPassword((prev) => !prev)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600"
+              >
+                {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+              </button>
+            </div>
+          </div>
+
+          {error && (
+            <p className="mt-4 rounded-2xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-sm font-medium text-rose-700">
+              {error}
+            </p>
+          )}
 
           <button
             type="submit"
             disabled={busy}
-            className="mt-6 w-full rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 py-2.5 font-semibold text-white shadow-lg shadow-violet-500/25 transition hover:from-violet-400 hover:to-indigo-400 disabled:opacity-60"
+            className="mt-6 w-full rounded-2xl bg-indigo-600 py-3 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-500 disabled:opacity-60"
           >
             {busy ? 'Signing in…' : 'Log in'}
           </button>
 
-          <p className="mt-4 text-center text-sm text-slate-400">
-            New here?{' '}
-            <Link to="/register" className="font-medium text-amber-300 hover:underline">
+          <p className="mt-5 text-center text-sm text-slate-500">
+            New to EventHub?{' '}
+            <Link to="/register" className="font-semibold text-indigo-600 hover:underline">
               Create an account
             </Link>
           </p>
 
-          <div className="mt-6 rounded-2xl border border-white/10 bg-white/[0.04] p-3.5 text-xs text-slate-300">
-            <p className="font-semibold text-slate-200">Quick demo credentials</p>
+          <div className="mt-6 rounded-2xl border border-slate-200 bg-slate-50 p-3.5 text-xs text-slate-600">
+            <p className="font-semibold text-slate-800">Quick demo credentials</p>
             <div className="mt-2 flex gap-2">
               <button
                 type="button"
@@ -102,9 +144,9 @@ export function Login() {
                   setPassword('Guest@123');
                   setError('');
                 }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-white/10 bg-slate-950/70 px-2.5 py-2 hover:bg-white/10"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 font-semibold text-slate-700 shadow-sm hover:bg-slate-100"
               >
-                <UserIcon size={14} /> Use Guest
+                <UserIcon size={13} /> Use Guest
               </button>
               <button
                 type="button"
@@ -113,12 +155,12 @@ export function Login() {
                   setPassword('Admin@123');
                   setError('');
                 }}
-                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-amber-400/25 bg-amber-500/10 px-2.5 py-2 text-amber-200 hover:bg-amber-500/20"
+                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 font-semibold text-indigo-700 hover:bg-indigo-100"
               >
-                <ShieldCheck size={14} /> Use Admin
+                <ShieldCheck size={13} /> Use Admin
               </button>
             </div>
-            <p className="mt-2 text-slate-400">
+            <p className="mt-2 text-[11px] text-slate-500">
               Guest: guest@eventhub.com / Guest@123 · Admin: admin@eventhub.com / Admin@123
             </p>
           </div>

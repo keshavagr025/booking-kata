@@ -173,186 +173,201 @@ export function Admin() {
 
   return (
     <section>
-      <div className="mb-6 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+      <div className="mb-6 flex flex-col gap-4 rounded-3xl border border-slate-200/80 bg-white p-6 shadow-sm lg:flex-row lg:items-center lg:justify-between">
         <div>
-          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-amber-300">Operations</p>
-          <h1 className="mt-1 text-3xl font-extrabold text-white">Admin console</h1>
-          <p className="mt-1 text-sm text-slate-400">
+          <p className="text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Operations</p>
+          <h1 className="font-display mt-1 text-3xl font-extrabold text-slate-900">Admin console</h1>
+          <p className="mt-1 text-sm text-slate-500">
             Create, update, and delete events, or release additional seats in real time.
           </p>
         </div>
 
         <div className="grid grid-cols-4 gap-2.5">
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-white">{summary.total}</p>
-            <p className="text-[11px] text-slate-400">Total</p>
+          <div className="rounded-2xl border border-slate-100 bg-slate-50 px-3.5 py-2.5 text-center">
+            <p className="font-display text-lg font-extrabold text-slate-900">{summary.total}</p>
+            <p className="text-[11px] font-medium text-slate-500">Total</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-cyan-300">{summary.upcoming}</p>
-            <p className="text-[11px] text-slate-400">Upcoming</p>
+          <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 px-3.5 py-2.5 text-center">
+            <p className="font-display text-lg font-extrabold text-indigo-600">{summary.upcoming}</p>
+            <p className="text-[11px] font-medium text-indigo-700/80">Upcoming</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-rose-300">{summary.soldOut}</p>
-            <p className="text-[11px] text-slate-400">Sold out</p>
+          <div className="rounded-2xl border border-rose-100 bg-rose-50/70 px-3.5 py-2.5 text-center">
+            <p className="font-display text-lg font-extrabold text-rose-600">{summary.soldOut}</p>
+            <p className="text-[11px] font-medium text-rose-700/80">Sold out</p>
           </div>
-          <div className="rounded-2xl border border-white/10 bg-slate-900/70 px-3 py-2.5 text-center">
-            <p className="text-lg font-bold text-emerald-300">{summary.totalSeats}</p>
-            <p className="text-[11px] text-slate-400">Open seats</p>
+          <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 px-3.5 py-2.5 text-center">
+            <p className="font-display text-lg font-extrabold text-emerald-600">{summary.totalSeats}</p>
+            <p className="text-[11px] font-medium text-emerald-700/80">Open seats</p>
           </div>
         </div>
       </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="mt-4 grid gap-4 rounded-2xl border border-white/10 bg-slate-900/65 p-5 shadow-xl backdrop-blur-sm md:grid-cols-2"
-      >
-        <label className="block text-xs text-slate-400">
-          Event code
-          <input
-            required
-            aria-label="Event code"
-            placeholder="e.g. JAZZ-2026"
-            value={form.eventCode}
-            onChange={(change) => setForm({ ...form, eventCode: change.target.value })}
-            className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-          />
-        </label>
-        <label className="block text-xs text-slate-400">
-          Event name
-          <input
-            required
-            aria-label="Event name"
-            placeholder="Event title"
-            value={form.name}
-            onChange={(change) => setForm({ ...form, name: change.target.value })}
-            className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-          />
-        </label>
-        <label className="block text-xs text-slate-400">
-          Venue
-          <input
-            required
-            aria-label="Venue"
-            placeholder="Venue name"
-            value={form.venue}
-            onChange={(change) => setForm({ ...form, venue: change.target.value })}
-            className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-          />
-        </label>
-        <label className="block text-xs text-slate-400">
-          Category
-          <select
-            aria-label="Category"
-            value={form.category}
-            onChange={(change) => setForm({ ...form, category: change.target.value as EventCategory })}
-            className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-          >
-            <option value="concert">Concert</option>
-            <option value="conference">Conference</option>
-            <option value="sports">Sports</option>
-            <option value="theatre">Theatre</option>
-            <option value="workshop">Workshop</option>
-          </select>
-        </label>
-        <label className="block text-xs text-slate-400">
-          Date &amp; time
-          <input
-            required
-            aria-label="Date and time"
-            type="datetime-local"
-            value={form.startsAt}
-            onChange={(change) => setForm({ ...form, startsAt: change.target.value })}
-            className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-          />
-        </label>
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block text-xs text-slate-400">
-            Ticket price ($)
-            <input
-              required
-              aria-label="Ticket price"
-              type="number"
-              min={0}
-              step="0.01"
-              value={form.ticketPrice}
-              onChange={(change) => setForm({ ...form, ticketPrice: Number(change.target.value) })}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
-          </label>
-          <label className="block text-xs text-slate-400">
-            Seats available
-            <input
-              required
-              aria-label="Seats available"
-              type="number"
-              min={0}
-              step={1}
-              value={form.seatsAvailable}
-              onChange={(change) => setForm({ ...form, seatsAvailable: Number(change.target.value) })}
-              className="mt-1 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
-            />
-          </label>
-        </div>
-
-        <div className="flex gap-3 md:col-span-2">
-          <button
-            type="submit"
-            disabled={busy}
-            className="rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 px-5 py-2 text-sm font-semibold text-white shadow-lg shadow-violet-500/20 hover:from-violet-400 hover:to-indigo-400 disabled:opacity-60"
-          >
-            {editingId !== null ? 'Update event' : 'Add event'}
-          </button>
-          {editingId !== null && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingId(null);
-                setForm(emptyForm);
-              }}
-              className="rounded-xl border border-white/10 px-5 py-2 text-sm text-slate-200 hover:bg-white/5"
-            >
-              Cancel edit
-            </button>
-          )}
-        </div>
-      </form>
-
-      {error && <p className="mt-4 rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{error}</p>}
+      {error && (
+        <p className="mb-4 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+          {error}
+        </p>
+      )}
       {message && (
-        <p className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        <p className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
           {message}
         </p>
       )}
 
-      <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {events.map((eventItem) => (
-          <EventCard
-            key={eventItem.id}
-            event={eventItem}
-            isAdmin
-            isRecentlyUpdated={recentUpdatedIds.has(eventItem.id)}
-            now={now}
-            onBook={(item) => setSelectedId(item.id)}
-            onEdit={(item) => {
-              setEditingId(item.id);
-              setForm({
-                eventCode: item.eventCode,
-                name: item.name,
-                venue: item.venue,
-                category: item.category,
-                startsAt: toLocalInput(item.startsAt),
-                ticketPrice: item.ticketPrice,
-                seatsAvailable: item.seatsAvailable
-              });
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }}
-            onDelete={setDeleteTarget}
-            onAddSeats={(item) => {
-              setSeatTarget(item);
-              setSeatInput('50');
-            }}
-          />
-        ))}
+      <div className="grid gap-6 lg:grid-cols-[360px_1fr] lg:items-start">
+        {/* Sticky Left Event Editor */}
+        <form
+          onSubmit={onSubmit}
+          className="space-y-3.5 rounded-3xl border border-slate-200 bg-white p-6 shadow-sm lg:sticky lg:top-24"
+        >
+          <div>
+            <h2 className="font-display text-lg font-bold text-slate-900">
+              {editingId !== null ? 'Edit event' : 'Create new event'}
+            </h2>
+            <p className="text-xs text-slate-500">All fields sync instantaneously to guests.</p>
+          </div>
+
+          <label className="block text-xs font-semibold text-slate-700">
+            Event code
+            <input
+              required
+              aria-label="Event code"
+              placeholder="e.g. JAZZ-2026"
+              value={form.eventCode}
+              onChange={(change) => setForm({ ...form, eventCode: change.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            Event name
+            <input
+              required
+              aria-label="Event name"
+              placeholder="Event title"
+              value={form.name}
+              onChange={(change) => setForm({ ...form, name: change.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            Venue
+            <input
+              required
+              aria-label="Venue"
+              placeholder="Venue name"
+              value={form.venue}
+              onChange={(change) => setForm({ ...form, venue: change.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            Category
+            <select
+              aria-label="Category"
+              value={form.category}
+              onChange={(change) => setForm({ ...form, category: change.target.value as EventCategory })}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            >
+              <option value="concert">Concert</option>
+              <option value="conference">Conference</option>
+              <option value="sports">Sports</option>
+              <option value="theatre">Theatre</option>
+              <option value="workshop">Workshop</option>
+            </select>
+          </label>
+          <label className="block text-xs font-semibold text-slate-700">
+            Date &amp; time
+            <input
+              required
+              aria-label="Date and time"
+              type="datetime-local"
+              value={form.startsAt}
+              onChange={(change) => setForm({ ...form, startsAt: change.target.value })}
+              className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+            />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="block text-xs font-semibold text-slate-700">
+              Ticket price ($)
+              <input
+                required
+                aria-label="Ticket price"
+                type="number"
+                min={0}
+                step="0.01"
+                value={form.ticketPrice}
+                onChange={(change) => setForm({ ...form, ticketPrice: Number(change.target.value) })}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              />
+            </label>
+            <label className="block text-xs font-semibold text-slate-700">
+              Seats available
+              <input
+                required
+                aria-label="Seats available"
+                type="number"
+                min={0}
+                step={1}
+                value={form.seatsAvailable}
+                onChange={(change) => setForm({ ...form, seatsAvailable: Number(change.target.value) })}
+                className="mt-1 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
+              />
+            </label>
+          </div>
+
+          <div className="flex gap-2.5 pt-2">
+            <button
+              type="submit"
+              disabled={busy}
+              className="flex-1 rounded-2xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 disabled:opacity-60"
+            >
+              {editingId !== null ? 'Update event' : 'Add event'}
+            </button>
+            {editingId !== null && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingId(null);
+                  setForm(emptyForm);
+                }}
+                className="rounded-2xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                Cancel edit
+              </button>
+            )}
+          </div>
+        </form>
+
+        {/* Right Live Event Grid */}
+        <div className="grid gap-5 sm:grid-cols-2">
+          {events.map((eventItem) => (
+            <EventCard
+              key={eventItem.id}
+              event={eventItem}
+              isAdmin
+              isRecentlyUpdated={recentUpdatedIds.has(eventItem.id)}
+              now={now}
+              onBook={(item) => setSelectedId(item.id)}
+              onEdit={(item) => {
+                setEditingId(item.id);
+                setForm({
+                  eventCode: item.eventCode,
+                  name: item.name,
+                  venue: item.venue,
+                  category: item.category,
+                  startsAt: toLocalInput(item.startsAt),
+                  ticketPrice: item.ticketPrice,
+                  seatsAvailable: item.seatsAvailable
+                });
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+              }}
+              onDelete={setDeleteTarget}
+              onAddSeats={(item) => {
+                setSeatTarget(item);
+                setSeatInput('50');
+              }}
+            />
+          ))}
+        </div>
       </div>
 
       {selectedEvent && (
@@ -369,22 +384,22 @@ export function Admin() {
 
       {seatTarget && (
         <div
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-seats-title"
         >
           <form
             onSubmit={confirmAddSeats}
-            className="w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900 p-6 shadow-2xl"
+            className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl"
           >
-            <h2 id="add-seats-title" className="text-lg font-bold text-white">
+            <h2 id="add-seats-title" className="font-display text-lg font-bold text-slate-900">
               Add seats
             </h2>
-            <p className="mt-1 text-sm text-slate-400">
+            <p className="mt-1 text-sm text-slate-500">
               {seatTarget.name} (currently {seatTarget.seatsAvailable} left)
             </p>
-            <label className="mt-4 block text-xs text-slate-300">
+            <label className="mt-4 block text-xs font-semibold text-slate-700">
               Seats to add
               <input
                 type="number"
@@ -393,7 +408,7 @@ export function Admin() {
                 required
                 value={seatInput}
                 onChange={(change) => setSeatInput(change.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-white/10 bg-slate-950 px-3 py-2 text-sm text-white"
+                className="mt-1.5 w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:bg-white focus:outline-none"
               />
             </label>
             <div className="mt-3 flex gap-2">
@@ -402,7 +417,7 @@ export function Admin() {
                   key={preset}
                   type="button"
                   onClick={() => setSeatInput(preset)}
-                  className="flex-1 rounded-lg border border-white/10 bg-white/5 py-1 text-xs text-slate-200 hover:bg-white/10"
+                  className="flex-1 rounded-xl border border-slate-200 bg-slate-50 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
                 >
                   +{preset}
                 </button>
@@ -412,14 +427,14 @@ export function Admin() {
               <button
                 type="button"
                 onClick={() => setSeatTarget(null)}
-                className="flex-1 rounded-xl border border-white/10 py-2 text-sm hover:bg-white/5"
+                className="flex-1 rounded-2xl border border-slate-200 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={busy}
-                className="flex-1 rounded-xl bg-gradient-to-r from-violet-500 to-indigo-500 py-2 text-sm font-semibold text-white hover:from-violet-400 hover:to-indigo-400 disabled:opacity-60"
+                className="flex-1 rounded-2xl bg-indigo-600 py-2 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-60"
               >
                 Add seats
               </button>
@@ -430,24 +445,24 @@ export function Admin() {
 
       {deleteTarget && (
         <div
-          className="fixed inset-0 z-30 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md"
+          className="fixed inset-0 z-30 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="delete-event-title"
         >
-          <div className="w-full max-w-sm rounded-3xl border border-white/15 bg-slate-900 p-6 shadow-2xl">
-            <h2 id="delete-event-title" className="text-lg font-bold text-white">
+          <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl">
+            <h2 id="delete-event-title" className="font-display text-lg font-bold text-slate-900">
               Delete event?
             </h2>
-            <p className="mt-2 text-sm text-slate-300">
-              Are you sure you want to delete <span className="font-semibold text-white">{deleteTarget.name}</span> (
+            <p className="mt-2 text-sm text-slate-600">
+              Are you sure you want to delete <span className="font-semibold text-slate-900">{deleteTarget.name}</span> (
               {deleteTarget.eventCode})?
             </p>
             <div className="mt-6 flex gap-3">
               <button
                 type="button"
                 onClick={() => setDeleteTarget(null)}
-                className="flex-1 rounded-xl border border-white/10 py-2 text-sm hover:bg-white/5"
+                className="flex-1 rounded-2xl border border-slate-200 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
               >
                 Cancel
               </button>
@@ -455,7 +470,7 @@ export function Admin() {
                 type="button"
                 disabled={busy}
                 onClick={() => void confirmDelete()}
-                className="flex-1 rounded-xl bg-rose-600 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60"
+                className="flex-1 rounded-2xl bg-rose-600 py-2 text-sm font-semibold text-white hover:bg-rose-500 disabled:opacity-60"
               >
                 Confirm delete
               </button>

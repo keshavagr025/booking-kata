@@ -6,7 +6,11 @@ export function ProtectedRoute({ children, admin }: { children: JSX.Element; adm
   const location = useLocation();
 
   if (loading) {
-    return <div className="p-10 text-center text-slate-400">Loading…</div>;
+    return (
+      <div className="flex min-h-screen items-center justify-center p-10 text-sm font-medium text-slate-500">
+        Loading EventHub…
+      </div>
+    );
   }
   if (!user) {
     return <Navigate to="/login" replace state={{ from: location.pathname }} />;

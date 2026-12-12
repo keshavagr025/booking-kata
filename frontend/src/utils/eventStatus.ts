@@ -27,6 +27,15 @@ export function formatDateTime(iso: string): string {
   });
 }
 
+export function formatDateParts(iso: string): { month: string; day: string; time: string } {
+  const date = new Date(iso);
+  return {
+    month: date.toLocaleString('en-US', { month: 'short' }).toUpperCase(),
+    day: String(date.getDate()).padStart(2, '0'),
+    time: date.toLocaleString('en-US', { hour: 'numeric', minute: '2-digit' })
+  };
+}
+
 export function formatCountdown(startsAt: string, now = new Date()): string {
   const diffMs = new Date(startsAt).getTime() - now.getTime();
   if (diffMs <= 0) return 'Started';
@@ -41,27 +50,27 @@ export function formatCountdown(startsAt: string, now = new Date()): string {
 }
 
 export const CATEGORY_STYLES: Record<string, string> = {
-  concert: 'bg-violet-500/15 text-violet-300 ring-violet-500/30',
-  conference: 'bg-sky-500/15 text-sky-300 ring-sky-500/30',
-  sports: 'bg-emerald-500/15 text-emerald-300 ring-emerald-500/30',
-  theatre: 'bg-amber-500/15 text-amber-300 ring-amber-500/30',
-  workshop: 'bg-rose-500/15 text-rose-300 ring-rose-500/30'
+  concert: 'bg-violet-50 text-violet-700 ring-violet-200',
+  conference: 'bg-sky-50 text-sky-700 ring-sky-200',
+  sports: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
+  theatre: 'bg-amber-50 text-amber-800 ring-amber-200',
+  workshop: 'bg-rose-50 text-rose-700 ring-rose-200'
 };
 
-export const DEFAULT_CATEGORY_STYLE = 'bg-indigo-500/15 text-indigo-300 ring-indigo-500/30';
+export const DEFAULT_CATEGORY_STYLE = 'bg-indigo-50 text-indigo-700 ring-indigo-200';
 
 export function getCategoryStyle(category: string): string {
   return CATEGORY_STYLES[category.toLowerCase()] ?? DEFAULT_CATEGORY_STYLE;
 }
 
-export const CATEGORY_GRADIENTS: Record<string, string> = {
-  concert: 'from-violet-500 via-fuchsia-500 to-indigo-500',
-  conference: 'from-sky-400 via-cyan-500 to-blue-600',
-  sports: 'from-emerald-400 via-teal-500 to-green-600',
-  theatre: 'from-amber-400 via-orange-500 to-rose-500',
-  workshop: 'from-rose-400 via-pink-500 to-fuchsia-600'
+export const CATEGORY_COVERS: Record<string, string> = {
+  concert: 'from-indigo-600 via-violet-600 to-fuchsia-600',
+  conference: 'from-sky-600 via-blue-600 to-indigo-700',
+  sports: 'from-emerald-600 via-teal-600 to-cyan-700',
+  theatre: 'from-rose-600 via-orange-500 to-amber-500',
+  workshop: 'from-pink-600 via-rose-500 to-indigo-600'
 };
 
-export function getCategoryGradient(category: string): string {
-  return CATEGORY_GRADIENTS[category.toLowerCase()] ?? 'from-indigo-500 via-violet-500 to-purple-600';
+export function getCategoryCover(category: string): string {
+  return CATEGORY_COVERS[category.toLowerCase()] ?? 'from-slate-700 via-indigo-700 to-violet-700';
 }
