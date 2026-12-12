@@ -2,15 +2,17 @@ import { Router } from 'express';
 import { EventService } from '../services/eventService';
 import { BookingService } from '../services/bookingService';
 import { requireAuth, requireRole } from '../middleware/auth';
+import type { UserRepository } from '../repositories/userRepository';
 import type { AppConfig } from '../types';
 
 export function createEventsRouter(
   eventService: EventService,
   bookingService: BookingService,
-  config: AppConfig
+  config: AppConfig,
+  users?: UserRepository
 ): Router {
   const router = Router();
-  const auth = requireAuth(config);
+  const auth = requireAuth(config, users);
   const admin = requireRole('admin');
 
   router.use(auth);

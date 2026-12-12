@@ -12,10 +12,10 @@ export class AuthService {
     private readonly config: AppConfig
   ) {}
 
-  register(input: { name: string; email: string; password: string }): { user: PublicUser; token: string } {
-    const name = input.name?.trim();
-    const email = input.email?.trim().toLowerCase();
-    const password = input.password;
+  register(input: { name?: unknown; email?: unknown; password?: unknown }): { user: PublicUser; token: string } {
+    const name = typeof input?.name === 'string' ? input.name.trim() : '';
+    const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const password = typeof input?.password === 'string' ? input.password : '';
 
     if (!name) {
       throw new AppError(400, 'Name is required.');
@@ -41,9 +41,9 @@ export class AuthService {
     return { user: this.toPublic(user), token: this.signToken(user) };
   }
 
-  login(input: { email: string; password: string }): { user: PublicUser; token: string } {
-    const email = input.email?.trim().toLowerCase();
-    const password = input.password;
+  login(input: { email?: unknown; password?: unknown }): { user: PublicUser; token: string } {
+    const email = typeof input?.email === 'string' ? input.email.trim().toLowerCase() : '';
+    const password = typeof input?.password === 'string' ? input.password : '';
 
     if (!email || !password) {
       throw new AppError(400, 'Email and password are required.');

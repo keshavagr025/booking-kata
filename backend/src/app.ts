@@ -32,9 +32,9 @@ export function createApp(db: SqliteDb, config: AppConfig) {
     res.json({ status: 'ok' });
   });
 
-  app.use('/api/auth', createAuthRouter(authService, config));
-  app.use('/api/events', createEventsRouter(eventService, bookingService, config));
-  app.use('/api/bookings', createBookingsRouter(bookingService, config));
+  app.use('/api/auth', createAuthRouter(authService, config, users));
+  app.use('/api/events', createEventsRouter(eventService, bookingService, config, users));
+  app.use('/api/bookings', createBookingsRouter(bookingService, config, users));
 
   app.use(errorHandler);
   return app;

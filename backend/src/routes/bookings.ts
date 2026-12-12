@@ -1,11 +1,16 @@
 import { Router } from 'express';
 import { BookingService } from '../services/bookingService';
 import { requireAuth } from '../middleware/auth';
+import type { UserRepository } from '../repositories/userRepository';
 import type { AppConfig } from '../types';
 
-export function createBookingsRouter(bookingService: BookingService, config: AppConfig): Router {
+export function createBookingsRouter(
+  bookingService: BookingService,
+  config: AppConfig,
+  users?: UserRepository
+): Router {
   const router = Router();
-  router.use(requireAuth(config));
+  router.use(requireAuth(config, users));
 
   router.get('/me', (req, res, next) => {
     try {

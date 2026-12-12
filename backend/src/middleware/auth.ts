@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
+import type { UserRepository } from '../repositories/userRepository';
 import { AppError, type AppConfig, type JwtPayload, type UserRole } from '../types';
 
 declare global {
@@ -10,16 +11,29 @@ declare global {
   }
 }
 
-export function requireAuth(config: AppConfig) {
+export function requireAuth(config: AppConfig, users?: UserRepository) {
   return (req: Request, _res: Response, next: NextFunction) => {
     const header = req.headers.authorization;
     if (!header || !header.startsWith('Bearer ')) {
       return next(new AppError(401, 'Authentication required.'));
     }
 
-    const token = header.slice('Bearer '.length);
+    const token = header.slice('Bearer '.length).trim();
+    if (!token) {
+      return next(new AppError(401, 'Authentication required.'));
+    }
+
     try {
-      req.auth = jwt.verify(token, config.jwtSecret) as JwtPayload;
+      const decoded = jwt.verify(token, config.jwtSecret) as JwtPayload;
+      if (users) {
+        const user = users.findById(decoded.userId);
+        if (!user) {
+          return next(new AppError(401, 'Authentication required. User account no longer exists.'));
+        }
+        req.auth = { userId: user.id, email: user.email, role: user.role };
+      } else {
+        req.auth = decoded;
+      }
       next();
     } catch {
       next(new AppError(401, 'Invalid or expired token.'));
