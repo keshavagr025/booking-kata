@@ -1,42 +1,43 @@
 # EventHub — Event Ticket Booking System
 
-Full-stack TDD kata for the Incubyte Event Ticket Booking System assessment.
+Full-stack TDD kata for the **Event Ticket Booking System** assessment.
 
-Users can register, browse upcoming events, search and filter, book tickets, and cancel their own bookings. Admins can create, update, and delete events, and add extra seats. The API is token-protected with JWT. Event data lives in a **SQLite** file (not an in-memory store).
+Users can register, log in, browse upcoming events, search and filter by name, venue, category, date range, or price range, book tickets with real-time seat inventory updates, and cancel their own reservations before an event starts. Admin users can create, update, and delete events, and add additional seats. All protected endpoints use JWT authentication, and all data is persisted in a **file-backed SQLite database** (never an in-memory store).
 
-## Stack
+## Tech Stack
 
-- **Backend:** Node.js, TypeScript, Express, SQLite (`better-sqlite3`), JWT, bcrypt, Vitest + Supertest
-- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Testing Library
+- **Backend:** Node.js, TypeScript, Express, SQLite (`better-sqlite3`), `bcryptjs`, `jsonwebtoken`, Vitest + Supertest
+- **Frontend:** React 18, TypeScript, Vite, Tailwind CSS, React Router, Lucide Icons, Vitest + React Testing Library
 
-## Setup and run locally
+## Setup and Run Locally
 
-You need Node.js 20+ (or 22).
+Prerequisites: **Node.js 20+** (tested on Node.js 24.15.0 / npm 11.12.1).
 
 ```bash
-cd Incubyte
+cd d:\Incubyte
 npm run install:all
 ```
 
-### Backend
+### 1. Backend
 
 ```bash
 cd backend
 copy .env.example .env   # Windows; on macOS/Linux: cp .env.example .env
-npm run seed             # optional; the API also seeds on first start
+npm run seed             # optional; server also seeds on initial empty database
 npm run dev
 ```
 
-API: `http://localhost:5000`
+- API server runs on `http://localhost:5000` (health check: `GET /api/health`).
+- SQLite database file is stored at `backend/data/event_booking.db`.
 
-Demo accounts (created by seed):
+Seeded demo accounts:
 
-| Role  | Email                 | Password   |
-| ----- | --------------------- | ---------- |
-| Admin | `admin@eventhub.com`  | `Admin@123` |
-| Guest | `guest@eventhub.com`  | `Guest@123` |
+| Role  | Email                | Password    |
+| ----- | -------------------- | ----------- |
+| Admin | `admin@eventhub.com` | `Admin@123` |
+| Guest | `guest@eventhub.com` | `Guest@123` |
 
-### Frontend
+### 2. Frontend
 
 In a second terminal:
 
@@ -45,88 +46,81 @@ cd frontend
 npm run dev
 ```
 
-UI: `http://localhost:5173` (Vite proxies `/api` to the backend).
+- UI runs on `http://localhost:5173` (Vite proxies `/api/*` requests to `http://localhost:5000`).
 
-### Tests
+### 3. Tests & Builds
 
-From the repo root:
+From the repository root:
 
 ```bash
-npm test
+npm test            # runs all 32 backend tests and 14 frontend tests
 npm run test:coverage
+npm run build       # compiles backend TypeScript and builds frontend Vite bundle
 ```
 
-A sample run is recorded in `TEST_REPORT.md`.
+Detailed results are recorded in [TEST_REPORT.md](TEST_REPORT.md).
 
-## API
+## API Endpoints
 
-All event and booking routes require `Authorization: Bearer <token>`. Admin-only routes are marked.
+All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer <token>`.
 
-| Method | Path | Notes |
-| ------ | ---- | ----- |
-| POST | `/api/auth/register` | Register |
-| POST | `/api/auth/login` | Login |
-| GET | `/api/auth/me` | Current user |
-| GET | `/api/events` | Upcoming events |
-| GET | `/api/events/search` | Query: `name`, `venue`, `category`, `dateFrom`, `dateTo`, `minPrice`, `maxPrice` |
-| GET | `/api/events/:id` | Event by id |
-| POST | `/api/events` | Admin — create |
-| PUT | `/api/events/:id` | Admin — update |
-| DELETE | `/api/events/:id` | Admin — delete (blocked if confirmed bookings exist) |
-| POST | `/api/events/:id/book` | Body `{ "tickets": 2 }` |
-| POST | `/api/events/:id/add-seats` | Admin — body `{ "seats": 50 }` |
-| GET | `/api/bookings/me` | Current user’s bookings |
-| POST | `/api/bookings/:id/cancel` | Owner only, before the event starts |
+| Method | Path | Access | Notes |
+| ------ | ---- | ------ | ----- |
+| `POST` | `/api/auth/register` | Public | Register user (`role` always `'user'`), returns `{ user, token }` |
+| `POST` | `/api/auth/login` | Public | Authenticate user, returns `{ user, token }` |
+| `GET` | `/api/auth/me` | Authenticated | Return current authenticated user |
+| `GET` | `/api/events` | Authenticated | Upcoming events (`?includePast=true` returns all events) |
+| `GET` | `/api/events/search` | Authenticated | Query: `name`, `venue`, `category`, `dateFrom`/`startDate`, `dateTo`/`endDate`, `minPrice`, `maxPrice` |
+| `GET` | `/api/events/:id` | Authenticated | Event details by ID |
+| `POST` | `/api/events` | Admin only | Create event (enforces unique `eventCode`) |
+| `PUT` | `/api/events/:id` | Admin only | Update event details (enforces unique `eventCode`) |
+| `DELETE` | `/api/events/:id` | Admin only | Delete event (blocked with `409` if confirmed bookings exist; cleans cancelled bookings) |
+| `POST` | `/api/events/:id/book` | Authenticated | Body `{ "tickets": 2 }` — atomic transaction decreases `seatsAvailable` |
+| `POST` | `/api/events/:id/add-seats` | Admin only | Body `{ "seats": 50 }` — increases `seatsAvailable` |
+| `GET` | `/api/bookings/me` | Authenticated | Logged-in user's bookings with event metadata and `bookedAt` |
+| `POST` | `/api/bookings/:id/cancel` | Booking owner | Cancels before event start and atomically restores seats |
 
-### Business rules
+### Enforced Business Rules
 
-- Event codes are unique.
-- Ticket count must be an integer ≥ 1 and ≤ seats available; invalid requests do not change inventory.
-- Past events cannot be booked.
-- A booking stores user, event, ticket count, total price (price at booking time × tickets), timestamp, and status (`confirmed` / `cancelled`).
-- Only the owner can cancel, only before the event starts, and only once. Cancellation returns seats to the event.
+- **Unique event code:** Case-insensitive uniqueness enforced at both service and SQLite schema layers across create and update.
+- **Ticket count validation:** Strictly requires a whole integer `>= 1` and `<= seatsAvailable` inside an immediate SQLite transaction (`WHERE id = ? AND seats_available >= ?`); invalid requests never change seat counts.
+- **No past events:** Past or already-started events cannot be booked (`400`) and have their `Book` button disabled in the UI.
+- **Booking record snapshot:** Stores `userId`, `eventId`, `tickets`, `totalPrice` (price at time of booking × tickets, rounded to 2 decimal places), `bookedAt`, `cancelledAt`, and `status` (`confirmed` / `cancelled`).
+- **Cancellation rules:** Only the user who created the booking can cancel it (`403` otherwise), only before the event starts (`400` after start), and only once (`400` on repeat cancel), atomically restoring seats.
 
-## Project layout
+## Project Structure
 
-```
-backend/src/     Express app, services, SQLite schema
-backend/tests/   API tests (auth, events, bookings)
-frontend/src/    React SPA
-frontend/tests/  UI rule and EventCard tests
-prompts/         AI chat history for this assessment
+```text
+backend/src/     Express app, repositories, services, middleware, SQLite schema/migrations
+backend/tests/   Vitest + Supertest integration tests (auth, events, bookings)
+frontend/src/    React 18 + Tailwind CSS SPA (Login, Register, Home, MyBookings, Admin)
+frontend/tests/  Vitest + React Testing Library unit & component tests
+prompts/         Raw AI session exports for submission transparency
 ```
 
 ## Screenshots
 
-After you run the app, capture:
+Run both backend and frontend locally (`http://localhost:5173`) and add screenshots to `docs/screenshots/` before final submission:
 
-1. Login / register
-2. Upcoming events dashboard with search
-3. Book-tickets dialog
-4. My Bookings (cancel)
-5. Admin create/update/delete/add-seats
-
-Place images in `docs/screenshots/` if you add them later. A live session can also be recorded from `http://localhost:5173`.
+1. `docs/screenshots/01-login.png` — Login / Register with demo quick-fill
+2. `docs/screenshots/02-dashboard.png` — Upcoming Events dashboard with search & filters and disabled Book states
+3. `docs/screenshots/03-book-modal.png` — Book Tickets modal with quantity stepper & live total
+4. `docs/screenshots/04-my-bookings.png` — My Bookings page with booking timestamps, status, and Cancel button
+5. `docs/screenshots/05-admin-console.png` — Admin Console for creating, editing, deleting events, and adding seats
 
 ## My AI Usage
 
-### Tools
+### Tools Used
 
-- **Cursor Grok 4.6 (Grok Build)** — primary coding assistant in this repository. Used to read the assessment PDF, design the API and SQLite schema, write Vitest tests, implement Express services/routes, build the React + Tailwind SPA, and run the test suites.
+- **Cursor Grok 4.6 (Grok Build)** — Used for the initial scaffold and baseline implementation of the Express + SQLite backend, React + Tailwind SPA, and initial test suite (`prompts/cursor-grok-build.md`).
+- **Antigravity (Gemini)** — Used to audit the codebase against every requirement in the assessment PDF, follow Red-Green-Refactor TDD cycles to catch and fix edge-case bugs, repair frontend TypeScript errors, replace native browser `prompt`/`confirm` dialogs with accessible modals, expand backend and frontend test coverage, and run full end-to-end verification.
 
-### How it was used
+### How AI Was Used
 
-- Turned the kata PDF into a concrete stack (Express + SQLite + React/Tailwind) that matches the required endpoints and business rules.
-- Generated failing-then-passing API tests around auth, unique event codes, ticket validation, past-event booking, and cancellation.
-- Drafted repository/service/router layers and the admin/user UI (search, book modal, my bookings, admin console).
-- Debugged TypeScript, SQLite, and Vitest issues from command output rather than guessing.
-
-I reviewed generated code, kept booking logic in transactions, and aligned names and errors with the spec instead of accepting the first draft blindly.
+- **Requirement Auditing & TDD:** Wrote failing tests first (`RED`) to expose real bugs in the baseline code—including stale-JWT handling (`404` instead of `401`), SQLite foreign-key `500` crash when deleting events with cancelled bookings, permissive numeric coercion (`""` / `true`), rigid category `CHECK` constraints, date-only search boundary misses, and `NaN` display in `BookModal`—then implemented clean fixes (`GREEN`) and extracted shared validation helpers.
+- **UI & TypeScript Fixes:** Fixed `Admin.tsx` strict `EventCategory` typing errors, added accessible labels and filter reset controls on `Home.tsx`, surfaced `bookedAt` timestamps on `MyBookings.tsx`, and added React Testing Library suites for all major views.
+- **Verification:** Executed every test suite (`32` backend + `14` frontend tests), production builds (`tsc` & `vite build`), and a live full-stack HTTP end-to-end smoke check before finalizing.
 
 ### Reflection
 
-AI sped up boilerplate (Express wiring, Tailwind layout, test helpers) so more time went into the rules that matter: unique codes, integer ticket counts, seat restoration, and JWT roles. The risk is over-generation; I treated the PDF as the source of truth and used tests to lock those rules. I would still write the booking transaction and uniqueness checks myself first in a similar kata, then let the assistant fill routes and UI around that core.
-
-## License
-
-Prepared as an assessment submission, not as a production service.
+Using AI tools accelerated scaffolding and boilerplate (Express route wiring, Tailwind utility layouts, and repetitive test cases), freeing attention for critical correctness details: SQLite `IMMEDIATE` transactions to prevent overselling, schema migrations, input type safety, and matching every business rule in the specification. The main pitfall encountered was that baseline AI-generated code can look complete while hiding subtle bugs (such as the `tsconfig` mismatch in `Admin.tsx`, FK deletion crashes on cancelled bookings, and missing edge-case tests). Pairing AI generation with strict TDD and full build/runtime verification ensured every requirement actually passed without errors.
