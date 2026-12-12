@@ -45,4 +45,13 @@ describe('BookModal', () => {
     expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
     expect(screen.getByText(/whole number from 1 to 4/i)).toBeInTheDocument();
   });
+
+  it('syncs ticket count when clicking seats on the 3D venue seat map preview', async () => {
+    const user = userEvent.setup();
+    render(<BookModal event={sampleEvent} onClose={() => undefined} onConfirm={async () => undefined} />);
+
+    await user.click(screen.getByRole('button', { name: 'Select 3 ticket(s)' }));
+    expect(screen.getByLabelText(/number of tickets/i)).toHaveValue(3);
+    expect(screen.getByTestId('booking-total')).toHaveTextContent('$135.00');
+  });
 });

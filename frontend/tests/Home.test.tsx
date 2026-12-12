@@ -66,7 +66,9 @@ describe('Home dashboard', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('Moonlight Jazz Night')).toBeInTheDocument());
+    await waitFor(() =>
+      expect(screen.getAllByText('Moonlight Jazz Night').length).toBeGreaterThanOrEqual(1)
+    );
 
     await user.type(screen.getByLabelText('Event name'), 'Jazz');
     await user.click(screen.getByRole('button', { name: /search/i }));

@@ -66,6 +66,8 @@ All `/api/events*` and `/api/bookings*` endpoints require `Authorization: Bearer
 
 | Method | Path | Access | Notes |
 | ------ | ---- | ------ | ----- |
+| `GET` | `/api/health` | Public | API health status |
+| `GET` | `/api/docs` | Public | OpenAPI 3.0 JSON specification |
 | `POST` | `/api/auth/register` | Public | Register user (`role` always `'user'`), returns `{ user, token }` |
 | `POST` | `/api/auth/login` | Public | Authenticate user, returns `{ user, token }` |
 | `GET` | `/api/auth/me` | Authenticated | Return current authenticated user |
@@ -120,7 +122,7 @@ Run both backend and frontend locally (`http://localhost:5173`) and add screensh
 
 - **Requirement Auditing & TDD:** Wrote failing tests first (`RED`) to expose real bugs in the baseline code—including stale-JWT handling (`404` instead of `401`), SQLite foreign-key `500` crash when deleting events with cancelled bookings, permissive numeric coercion (`""` / `true`), rigid category `CHECK` constraints, date-only search boundary misses, and `NaN` display in `BookModal`—then implemented clean fixes (`GREEN`) and extracted shared validation helpers.
 - **UI & TypeScript Fixes:** Fixed `Admin.tsx` strict `EventCategory` typing errors, added accessible labels and filter reset controls on `Home.tsx`, surfaced `bookedAt` timestamps on `MyBookings.tsx`, and added React Testing Library suites for all major views.
-- **Verification:** Executed every test suite (`34` backend + `20` frontend tests), production builds (`tsc` & `vite build`), and a live full-stack HTTP & SSE end-to-end smoke check before finalizing.
+- **Verification:** Executed every test suite (`36` backend + `21` frontend tests), production builds (`tsc` & `vite build`), and a live full-stack HTTP & SSE end-to-end smoke check before finalizing.
 
 ### Reflection
 

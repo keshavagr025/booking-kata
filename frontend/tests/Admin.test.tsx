@@ -66,5 +66,8 @@ describe('Admin console', () => {
     await user.click(screen.getByRole('button', { name: 'Delete' }));
     await user.click(screen.getByRole('button', { name: 'Confirm delete' }));
     await waitFor(() => expect(api.deleteEvent).toHaveBeenCalledWith(5));
+
+    await user.click(screen.getByRole('button', { name: /table/i }));
+    expect(screen.getByRole('table')).toBeInTheDocument();
   });
 });
