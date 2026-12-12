@@ -13,6 +13,7 @@ import { createEventsRouter } from './routes/events';
 import { createBookingsRouter } from './routes/bookings';
 import { errorHandler } from './middleware/errorHandler';
 import { EventStreamService } from './realtime/eventStream';
+import { docsHandler } from './docs/openapi';
 import type { AppConfig } from './types';
 
 export function createApp(db: SqliteDb, config: AppConfig) {
@@ -33,6 +34,8 @@ export function createApp(db: SqliteDb, config: AppConfig) {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.get('/api/docs', docsHandler);
 
   app.use('/api/auth', createAuthRouter(authService, config, users));
   app.use('/api/events', createEventsRouter(eventService, bookingService, config, users, stream));

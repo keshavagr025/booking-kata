@@ -226,4 +226,41 @@ describe('Bookings API', () => {
     expect(mine.body.bookings[0].totalPrice).toBe(59.97);
     expect(mine.body.bookings[0].category).toBe('sports');
   });
+
+  it('prevents overselling when concurrent booking requests compete for final seats', async () => {
+    const { event } = await createBookableEvent(3, futureIso(6), 30);
+    const users = await Promise.all([
+      registerUser(ctx.app, { name: 'U1', email: 'u1@example.com', password: 'secret123' }),
+      registerUser(ctx.app, { name: 'U2', email: 'u2@example.com', password: 'secret123' }),
+      registerUser(ctx.app, { name: 'U3', email: 'u3@example.com', password: 'secret123' }),
+      registerUser(ctx.app, { name: 'U4', email: 'u4@example.com', password: 'secret123' }),
+      registerUser(ctx.app, { name: 'U5', email: 'u5@example.com', password: 'secret123' })
+    ]);
+
+    const results = await Promise.all(
+      users.map((u) =>
+        request(ctx.app)
+          .post(`/api/events/${event.id}/book`)
+          .set({ Authorization: `Bearer ${u.token}` })
+          .send({ tickets: 1 })
+      )
+    );
+
+    const successes = results.filter((r) => r.status === 201);
+    const rejections = results.filter((r) => r.status === 400);
+    expect(successes).toHaveLength(3);
+    expect(rejections).toHaveLength(2);
+
+    const after = await request(ctx.app)
+      .get(`/api/events/${event.id}`)
+      .set({ Authorization: `Bearer ${users[0].token}` });
+    expect(after.body.event.seatsAvailable).toBe(0);
+  });
+
+  it('exposes OpenAPI specification on GET /api/docs', async () => {
+    const docs = await request(ctx.app).get('/api/docs');
+    expect(docs.status).toBe(200);
+    expect(docs.body.openapi).toBe('3.0.3');
+    expect(docs.body.paths['/api/events/stream']).toBeDefined();
+  });
 });
