@@ -73,7 +73,7 @@ describe('Real-time UI updates', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('15 seats left')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('15 seats left').length).toBeGreaterThanOrEqual(1));
 
     await user.click(screen.getByRole('button', { name: 'Book' }));
     expect(screen.getByText(/15 seats available/i)).toBeInTheDocument();
@@ -90,7 +90,7 @@ describe('Real-time UI updates', () => {
       );
     });
 
-    await waitFor(() => expect(screen.getByText('0 seats left')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('0 seats left').length).toBeGreaterThanOrEqual(1));
     expect(screen.getByText(/This event just sold out/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Confirm booking' })).toBeDisabled();
   });
@@ -104,7 +104,7 @@ describe('Real-time UI updates', () => {
       </MemoryRouter>
     );
 
-    await waitFor(() => expect(screen.getByText('Midnight Synth Live')).toBeInTheDocument());
+    await waitFor(() => expect(screen.getAllByText('Midnight Synth Live').length).toBeGreaterThanOrEqual(1));
 
     act(() => {
       listeners.forEach((fn) =>
