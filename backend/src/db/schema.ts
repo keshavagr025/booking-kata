@@ -13,7 +13,7 @@ CREATE TABLE IF NOT EXISTS events (
   event_code TEXT NOT NULL UNIQUE,
   name TEXT NOT NULL,
   venue TEXT NOT NULL,
-  category TEXT NOT NULL CHECK (category IN ('concert', 'conference', 'sports', 'theatre')),
+  category TEXT NOT NULL CHECK (LENGTH(TRIM(category)) > 0),
   starts_at TEXT NOT NULL,
   ticket_price REAL NOT NULL CHECK (ticket_price >= 0),
   seats_available INTEGER NOT NULL CHECK (seats_available >= 0),
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   total_price REAL NOT NULL CHECK (total_price >= 0),
   status TEXT NOT NULL CHECK (status IN ('confirmed', 'cancelled')),
   booked_at TEXT NOT NULL,
+  cancelled_at TEXT,
   FOREIGN KEY (user_id) REFERENCES users(id),
   FOREIGN KEY (event_id) REFERENCES events(id)
 );

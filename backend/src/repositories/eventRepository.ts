@@ -51,20 +51,25 @@ export class EventRepository {
     return rows.map(mapEvent);
   }
 
+  listAll(): Event[] {
+    const rows = this.db.prepare('SELECT * FROM events ORDER BY starts_at ASC').all() as EventRow[];
+    return rows.map(mapEvent);
+  }
+
   search(filters: EventSearchFilters): Event[] {
     const clauses: string[] = [];
     const params: Record<string, unknown> = {};
 
     if (filters.name) {
-      clauses.push('name LIKE @name');
+      clauses.push('LOWER(name) LIKE LOWER(@name)');
       params.name = `%${filters.name}%`;
     }
     if (filters.venue) {
-      clauses.push('venue LIKE @venue');
+      clauses.push('LOWER(venue) LIKE LOWER(@venue)');
       params.venue = `%${filters.venue}%`;
     }
     if (filters.category) {
-      clauses.push('category = @category');
+      clauses.push('LOWER(category) = LOWER(@category)');
       params.category = filters.category;
     }
     if (filters.dateFrom) {
@@ -159,5 +164,16 @@ export class EventRepository {
       )
       .run({ id, delta, updatedAt });
     return this.findById(id)!;
+  }
+
+  decrementSeatsIfAvailable(id: number, tickets: number, updatedAt: string): boolean {
+    const result = this.db
+      .prepare(
+        `UPDATE events
+         SET seats_available = seats_available - @tickets, updated_at = @updatedAt
+         WHERE id = @id AND seats_available >= @tickets`
+      )
+      .run({ id, tickets, updatedAt });
+    return result.changes > 0;
   }
 }

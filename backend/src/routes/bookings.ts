@@ -3,6 +3,7 @@ import { BookingService } from '../services/bookingService';
 import { requireAuth } from '../middleware/auth';
 import type { UserRepository } from '../repositories/userRepository';
 import type { AppConfig } from '../types';
+import { parsePositiveIntId } from '../utils/validation';
 
 export function createBookingsRouter(
   bookingService: BookingService,
@@ -23,7 +24,10 @@ export function createBookingsRouter(
 
   router.post('/:id/cancel', (req, res, next) => {
     try {
-      const booking = bookingService.cancel(req.auth!.userId, Number(req.params.id));
+      const booking = bookingService.cancel(
+        req.auth!.userId,
+        parsePositiveIntId(req.params.id, 'booking ID')
+      );
       res.json({ booking });
     } catch (error) {
       next(error);

@@ -3,6 +3,7 @@ import { EventRepository } from '../repositories/eventRepository';
 import { BookingRepository } from '../repositories/bookingRepository';
 import { AppError, type BookingWithEvent } from '../types';
 import { isPast, nowIso } from '../utils/dates';
+import { parseStrictPositiveInteger } from '../utils/validation';
 
 export class BookingService {
   constructor(
@@ -12,12 +13,12 @@ export class BookingService {
   ) {}
 
   book(userId: number, eventId: number, tickets: unknown): BookingWithEvent {
-    if (!Number.isInteger(tickets) || (tickets as number) < 1) {
-      throw new AppError(400, 'The number of tickets must be a whole number of at least 1.');
-    }
-    const ticketCount = tickets as number;
+    const ticketCount = parseStrictPositiveInteger(
+      tickets,
+      'The number of tickets must be a whole number of at least 1.'
+    );
 
-    const booking = this.db.transaction(() => {
+    const runBooking = this.db.transaction(() => {
       const event = this.events.findById(eventId);
       if (!event) {
         throw new AppError(404, 'Event not found.');
@@ -25,11 +26,10 @@ export class BookingService {
       if (isPast(event.startsAt)) {
         throw new AppError(400, 'Cannot book tickets for an event that has already started.');
       }
-      if (ticketCount > event.seatsAvailable) {
+      if (!this.events.decrementSeatsIfAvailable(eventId, ticketCount, nowIso())) {
         throw new AppError(400, `Only ${event.seatsAvailable} seat(s) are available.`);
       }
 
-      this.events.adjustSeats(eventId, -ticketCount, nowIso());
       const created = this.bookings.create({
         userId,
         eventId,
@@ -40,9 +40,9 @@ export class BookingService {
       });
 
       return this.bookings.findByIdWithEvent(created.id)!;
-    })();
+    });
 
-    return booking;
+    return runBooking.immediate();
   }
 
   listMine(userId: number): BookingWithEvent[] {
@@ -50,7 +50,7 @@ export class BookingService {
   }
 
   cancel(userId: number, bookingId: number): BookingWithEvent {
-    const cancelled = this.db.transaction(() => {
+    const runCancel = this.db.transaction(() => {
       const booking = this.bookings.findByIdWithEvent(bookingId);
       if (!booking) {
         throw new AppError(404, 'Booking not found.');
@@ -65,11 +65,12 @@ export class BookingService {
         throw new AppError(400, 'Cannot cancel a booking after the event has started.');
       }
 
-      this.bookings.updateStatus(bookingId, 'cancelled');
-      this.events.adjustSeats(booking.eventId, booking.tickets, nowIso());
+      const timestamp = nowIso();
+      this.bookings.markCancelled(bookingId, timestamp);
+      this.events.adjustSeats(booking.eventId, booking.tickets, timestamp);
       return this.bookings.findByIdWithEvent(bookingId)!;
-    })();
+    });
 
-    return cancelled;
+    return runCancel.immediate();
   }
 }

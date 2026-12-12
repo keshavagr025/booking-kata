@@ -20,7 +20,7 @@ export function createApp(db: SqliteDb, config: AppConfig) {
   const bookings = new BookingRepository(db);
 
   const authService = new AuthService(users, config);
-  const eventService = new EventService(events, bookings);
+  const eventService = new EventService(events, bookings, db);
   const bookingService = new BookingService(db, events, bookings);
 
   const app = express();

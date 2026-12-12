@@ -1,5 +1,5 @@
 import type { SqliteDb } from '../db/database';
-import type { Booking, BookingStatus, BookingWithEvent } from '../types';
+import type { Booking, BookingStatus, BookingWithEvent, EventCategory } from '../types';
 
 interface BookingRow {
   id: number;
@@ -9,12 +9,15 @@ interface BookingRow {
   total_price: number;
   status: BookingStatus;
   booked_at: string;
+  cancelled_at: string | null;
 }
 
 interface BookingWithEventRow extends BookingRow {
   event_name: string;
   event_code: string;
   venue: string;
+  category: EventCategory;
+  ticket_price: number;
   starts_at: string;
 }
 
@@ -26,7 +29,8 @@ function mapBooking(row: BookingRow): Booking {
     tickets: row.tickets,
     totalPrice: row.total_price,
     status: row.status,
-    bookedAt: row.booked_at
+    bookedAt: row.booked_at,
+    cancelledAt: row.cancelled_at ?? null
   };
 }
 
@@ -36,6 +40,8 @@ function mapBookingWithEvent(row: BookingWithEventRow): BookingWithEvent {
     eventName: row.event_name,
     eventCode: row.event_code,
     venue: row.venue,
+    category: row.category,
+    ticketPrice: row.ticket_price,
     startsAt: row.starts_at
   };
 }
@@ -51,7 +57,7 @@ export class BookingRepository {
   findByIdWithEvent(id: number): BookingWithEvent | undefined {
     const row = this.db
       .prepare(
-        `SELECT b.*, e.name AS event_name, e.event_code, e.venue, e.starts_at
+        `SELECT b.*, e.name AS event_name, e.event_code, e.venue, e.category, e.ticket_price, e.starts_at
          FROM bookings b
          JOIN events e ON e.id = b.event_id
          WHERE b.id = ?`
@@ -63,7 +69,7 @@ export class BookingRepository {
   listByUser(userId: number): BookingWithEvent[] {
     const rows = this.db
       .prepare(
-        `SELECT b.*, e.name AS event_name, e.event_code, e.venue, e.starts_at
+        `SELECT b.*, e.name AS event_name, e.event_code, e.venue, e.category, e.ticket_price, e.starts_at
          FROM bookings b
          JOIN events e ON e.id = b.event_id
          WHERE b.user_id = ?
@@ -80,6 +86,10 @@ export class BookingRepository {
     return row.count;
   }
 
+  deleteCancelledForEvent(eventId: number): void {
+    this.db.prepare(`DELETE FROM bookings WHERE event_id = ? AND status = 'cancelled'`).run(eventId);
+  }
+
   create(data: {
     userId: number;
     eventId: number;
@@ -90,15 +100,15 @@ export class BookingRepository {
   }): Booking {
     const result = this.db
       .prepare(
-        `INSERT INTO bookings (user_id, event_id, tickets, total_price, status, booked_at)
-         VALUES (@userId, @eventId, @tickets, @totalPrice, @status, @bookedAt)`
+        `INSERT INTO bookings (user_id, event_id, tickets, total_price, status, booked_at, cancelled_at)
+         VALUES (@userId, @eventId, @tickets, @totalPrice, @status, @bookedAt, NULL)`
       )
       .run(data);
 
     return this.findById(Number(result.lastInsertRowid))!;
   }
 
-  updateStatus(id: number, status: BookingStatus): void {
-    this.db.prepare('UPDATE bookings SET status = ? WHERE id = ?').run(status, id);
+  markCancelled(id: number, cancelledAt: string): void {
+    this.db.prepare(`UPDATE bookings SET status = 'cancelled', cancelled_at = ? WHERE id = ?`).run(cancelledAt, id);
   }
 }

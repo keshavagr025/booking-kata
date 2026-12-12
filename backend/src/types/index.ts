@@ -1,5 +1,5 @@
 export type UserRole = 'user' | 'admin';
-export type EventCategory = 'concert' | 'conference' | 'sports' | 'theatre';
+export type EventCategory = 'concert' | 'conference' | 'sports' | 'theatre' | (string & {});
 export type BookingStatus = 'confirmed' | 'cancelled';
 
 export interface User {
@@ -39,12 +39,15 @@ export interface Booking {
   totalPrice: number;
   status: BookingStatus;
   bookedAt: string;
+  cancelledAt: string | null;
 }
 
 export interface BookingWithEvent extends Booking {
   eventName: string;
   eventCode: string;
   venue: string;
+  category: EventCategory;
+  ticketPrice: number;
   startsAt: string;
 }
 
