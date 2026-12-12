@@ -4,6 +4,7 @@ import { ChevronDown, ChevronUp, MapPin, Radio, RotateCcw, Search, SlidersHorizo
 import { api } from '../api/client';
 import { EventCard } from '../components/EventCard';
 import { BookModal } from '../components/BookModal';
+import { HeroTicket3D } from '../components/HeroTicket3D';
 import { useAuth } from '../context/AuthContext';
 import { useRealtime } from '../context/RealtimeContext';
 import type { EventItem, EventSearchParams } from '../types';
@@ -168,18 +169,29 @@ export function Home() {
             </p>
           </div>
 
-          <div className="grid grid-cols-3 gap-3 sm:min-w-[330px]">
-            <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-center">
-              <p className="font-display text-2xl font-extrabold text-slate-900">{stats.total}</p>
-              <p className="text-[11px] font-medium text-slate-500">Events</p>
+          <div className="flex flex-col items-center gap-4 lg:flex-row">
+            <div className="hidden xl:block">
+              <HeroTicket3D
+                title="LIVE PASS"
+                subtitle="3D Verified Entry"
+                seatsCount={stats.totalSeats}
+                live={status === 'live'}
+              />
             </div>
-            <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-center">
-              <p className="font-display text-2xl font-extrabold text-indigo-600">{stats.availableCount}</p>
-              <p className="text-[11px] font-medium text-indigo-700/80">On sale</p>
-            </div>
-            <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3.5 text-center">
-              <p className="font-display text-2xl font-extrabold text-emerald-600">{stats.totalSeats}</p>
-              <p className="text-[11px] font-medium text-emerald-700/80">Open seats</p>
+
+            <div className="grid w-full grid-cols-3 gap-3 sm:min-w-[310px] lg:w-auto">
+              <div className="rounded-2xl border border-slate-100 bg-slate-50/80 p-3.5 text-center">
+                <p className="font-display text-2xl font-extrabold text-slate-900">{stats.total}</p>
+                <p className="text-[11px] font-medium text-slate-500">Events</p>
+              </div>
+              <div className="rounded-2xl border border-indigo-100 bg-indigo-50/70 p-3.5 text-center">
+                <p className="font-display text-2xl font-extrabold text-indigo-600">{stats.availableCount}</p>
+                <p className="text-[11px] font-medium text-indigo-700/80">On sale</p>
+              </div>
+              <div className="rounded-2xl border border-emerald-100 bg-emerald-50/70 p-3.5 text-center">
+                <p className="font-display text-2xl font-extrabold text-emerald-600">{stats.totalSeats}</p>
+                <p className="text-[11px] font-medium text-emerald-700/80">Open seats</p>
+              </div>
             </div>
           </div>
         </div>

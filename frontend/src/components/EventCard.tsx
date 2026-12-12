@@ -10,6 +10,7 @@ import {
   hasStarted
 } from '../utils/eventStatus';
 import { EventArtwork } from './EventArtwork';
+import { Tilt3D } from './Tilt3D';
 
 interface EventCardProps {
   event: EventItem;
@@ -54,44 +55,45 @@ export function EventCard({
   const meterPercent = soldOut ? 0 : Math.min(100, Math.max(8, Math.round((event.seatsAvailable / 120) * 100)));
 
   return (
-    <article
-      className={`group relative flex flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition-all duration-300 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-200/70 ${
-        isRecentlyUpdated
-          ? 'live-pulse-ring border-emerald-400 ring-2 ring-emerald-400/40'
-          : 'border-slate-200/90'
-      }`}
-    >
-      {/* Visual Cover Banner */}
-      <div className="relative">
-        <EventArtwork category={event.category} />
+    <Tilt3D className="h-full" maxTilt={6}>
+      <article
+        className={`group relative flex h-full flex-col overflow-hidden rounded-3xl border bg-white shadow-sm transition-shadow duration-300 hover:shadow-xl hover:shadow-slate-200/80 ${
+          isRecentlyUpdated
+            ? 'live-pulse-ring border-emerald-400 ring-2 ring-emerald-400/40'
+            : 'border-slate-200/90'
+        }`}
+      >
+        {/* Visual Cover Banner */}
+        <div className="preserve-3d relative">
+          <EventArtwork category={event.category} />
 
-        {/* Calendar Date Badge */}
-        <div className="absolute left-4 top-4 flex w-12 flex-col items-center rounded-2xl bg-white/95 py-1.5 text-center shadow-md backdrop-blur">
-          <span className="text-[10px] font-bold tracking-wider text-rose-600">{dateParts.month}</span>
-          <span className="font-display text-lg font-extrabold leading-tight text-slate-900">{dateParts.day}</span>
-        </div>
+          {/* 3D Popped Calendar Date Badge */}
+          <div className="translate-z-20 absolute left-4 top-4 flex w-12 flex-col items-center rounded-2xl bg-white/95 py-1.5 text-center shadow-lg backdrop-blur">
+            <span className="text-[10px] font-bold tracking-wider text-rose-600">{dateParts.month}</span>
+            <span className="font-display text-lg font-extrabold leading-tight text-slate-900">{dateParts.day}</span>
+          </div>
 
-        {/* Category & Live Pill */}
-        <div className="absolute right-4 top-4 flex items-center gap-1.5">
-          {isRecentlyUpdated && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-white shadow">
-              <Sparkles size={10} /> Live
+          {/* 3D Popped Category & Live Pill */}
+          <div className="translate-z-10 absolute right-4 top-4 flex items-center gap-1.5">
+            {isRecentlyUpdated && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500 px-2.5 py-1 text-[10px] font-bold text-white shadow">
+                <Sparkles size={10} /> Live
+              </span>
+            )}
+            <span
+              className={`rounded-full bg-white/95 px-3 py-1 text-xs font-semibold capitalize shadow-sm ring-1 backdrop-blur ${getCategoryStyle(
+                event.category
+              )}`}
+            >
+              {event.category}
             </span>
-          )}
-          <span
-            className={`rounded-full bg-white/95 px-3 py-1 text-xs font-semibold capitalize shadow-sm ring-1 backdrop-blur ${getCategoryStyle(
-              event.category
-            )}`}
-          >
-            {event.category}
+          </div>
+
+          {/* Event Code Tag */}
+          <span className="translate-z-10 absolute bottom-3 left-4 rounded-lg bg-slate-950/65 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-white backdrop-blur-sm">
+            {event.eventCode}
           </span>
         </div>
-
-        {/* Event Code Tag */}
-        <span className="absolute bottom-3 left-4 rounded-lg bg-slate-950/65 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-white backdrop-blur-sm">
-          {event.eventCode}
-        </span>
-      </div>
 
       {/* Card Body */}
       <div className="flex flex-1 flex-col gap-3 p-5">
@@ -149,7 +151,7 @@ export function EventCard({
             type="button"
             disabled={!bookable}
             onClick={() => onBook(event)}
-            className="rounded-2xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 transition hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+            className="btn-3d rounded-2xl bg-indigo-600 px-6 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
           >
             Book
           </button>
@@ -181,6 +183,7 @@ export function EventCard({
           </div>
         )}
       </div>
-    </article>
+      </article>
+    </Tilt3D>
   );
 }

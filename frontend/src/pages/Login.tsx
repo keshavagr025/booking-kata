@@ -2,6 +2,7 @@ import { FormEvent, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { CheckCircle2, Eye, EyeOff, Radio, ShieldCheck, Ticket, User as UserIcon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { HeroTicket3D } from '../components/HeroTicket3D';
 
 export function Login() {
   const { user, login } = useAuth();
@@ -42,26 +43,23 @@ export function Login() {
               <Radio size={12} className="animate-pulse text-emerald-300" />
               Real-time Ticket Inventory
             </div>
-            <h2 className="font-display mt-6 text-3xl font-extrabold leading-tight">
+            <h2 className="font-display mt-5 text-3xl font-extrabold leading-tight">
               Your front-row pass to unforgettable live events.
             </h2>
-            <p className="mt-3 text-sm text-indigo-100">
-              Browse concerts, conferences, sports, and theatre with live seat syncing and instant ticket management.
-            </p>
           </div>
 
-          <ul className="space-y-3 text-sm text-white/90">
-            <li className="flex items-center gap-2.5">
-              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
+          <div className="my-4">
+            <HeroTicket3D title="ALL ACCESS PASS" subtitle="Live Box Office" live />
+          </div>
+
+          <ul className="space-y-2.5 text-xs text-white/90">
+            <li className="flex items-center gap-2">
+              <CheckCircle2 size={15} className="shrink-0 text-emerald-300" />
               Live seat counts synced across all open sessions
             </li>
-            <li className="flex items-center gap-2.5">
-              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
-              Instant confirmation &amp; digital booking passes
-            </li>
-            <li className="flex items-center gap-2.5">
-              <CheckCircle2 size={16} className="shrink-0 text-emerald-300" />
-              Flexible pre-event cancellation with automatic seat return
+            <li className="flex items-center gap-2">
+              <CheckCircle2 size={15} className="shrink-0 text-emerald-300" />
+              3D digital passes &amp; instant pre-event cancellation
             </li>
           </ul>
         </div>

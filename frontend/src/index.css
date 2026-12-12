@@ -24,6 +24,82 @@ h3,
   font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
 }
 
+/* 3D UI Utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.perspective-1200 {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.rotate-y-180 {
+  transform: rotateY(180deg);
+}
+
+.translate-z-10 {
+  transform: translateZ(16px);
+}
+
+.translate-z-20 {
+  transform: translateZ(28px);
+}
+
+.translate-z-30 {
+  transform: translateZ(42px);
+}
+
+.btn-3d {
+  box-shadow:
+    0 4px 0 0 rgba(49, 46, 129, 0.9),
+    0 10px 20px -6px rgba(79, 70, 229, 0.35);
+  transition:
+    transform 120ms ease,
+    box-shadow 120ms ease,
+    background-color 150ms ease;
+}
+
+.btn-3d:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow:
+    0 5px 0 0 rgba(49, 46, 129, 0.9),
+    0 14px 24px -6px rgba(79, 70, 229, 0.45);
+}
+
+.btn-3d:active:not(:disabled) {
+  transform: translateY(3px);
+  box-shadow:
+    0 1px 0 0 rgba(49, 46, 129, 0.9),
+    0 4px 10px -4px rgba(79, 70, 229, 0.35);
+}
+
+.btn-3d:disabled {
+  box-shadow: none;
+}
+
+@keyframes float3d {
+  0%,
+  100% {
+    transform: rotateX(6deg) rotateY(-10deg) translateY(0px);
+  }
+  50% {
+    transform: rotateX(10deg) rotateY(-4deg) translateY(-8px);
+  }
+}
+
+.animate-float-3d {
+  animation: float3d 5.5s ease-in-out infinite;
+}
+
 @keyframes liveFlash {
   0% {
     box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45);
@@ -38,4 +114,11 @@ h3,
 
 .live-pulse-ring {
   animation: liveFlash 1.4s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-3d,
+  .live-pulse-ring {
+    animation: none;
+  }
 }
