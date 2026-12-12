@@ -1,38 +1,33 @@
 # Test Report
 
-Generated locally on 2026-12-12 after final edits.
+Generated locally on 2026-12-12 after final real-time UI & SSE updates.
 
 ## Backend (`cd backend && npm run test:coverage`)
 
 ```text
-Test Files  3 passed (3)
-     Tests  32 passed (32)
+Test Files  4 passed (4)
+     Tests  34 passed (34)
 ```
 
 Coverage (`src/**/*.ts`, excluding `server.ts`, `seedRunner.ts`, and `types/**`):
 
-- **Statements / Lines:** 91.68%
-- **Branch:** 78.77%
-- **Functions:** 100.00%
+- **Statements / Lines:** 92.32%
+- **Branch:** 79.93%
+- **Functions:** 98.61%
 
 Covered behaviour:
 
+- **Real-time SSE (`tests/realtime.test.ts` — 2 tests):** JWT protection on `GET /api/events/stream` (`401` unauthenticated) and live Server-Sent Events broadcasts on `create`, `book`, `cancel`, `add-seats`, and `delete`.
 - **Auth (`tests/auth.test.ts` — 10 tests):** registration, duplicate email rejection (`409`), invalid payloads (`400`), login (`200` / `401`), `/api/auth/me`, missing/malformed/wrong-scheme JWT rejection (`401`), JWT referencing deleted/nonexistent user (`401`), public registration ignoring client-supplied `role: 'admin'`.
-- **Events (`tests/events.test.ts` — 13 tests):** upcoming-only default list (`GET /api/events`), `includePast=true` list for admin console, admin-only create/update/delete/add-seats (`403` for non-admin), unique `eventCode` on create and update (allowing own unchanged code), flexible case-insensitive categories (e.g., `concert`, `conference`, `sports`, `theatre`, `workshop`), strict numeric/boolean/ID validation (`400`), search by `name`, `venue`, `category`, inclusive date-only `dateTo`/`endDate`, `dateFrom`/`startDate`, `minPrice`/`maxPrice`, invalid range checks (`400`), and safe deletion of events with cancelled bookings (`204`) while protecting confirmed bookings (`409`).
+- **Events (`tests/events.test.ts` — 13 tests):** upcoming-only default list (`GET /api/events`), `includePast=true` list for admin console, admin-only create/update/delete/add-seats (`403` for non-admin), unique `eventCode` on create and update (allowing own unchanged code), flexible case-insensitive categories, strict numeric/boolean/ID validation (`400`), search by `name`, `venue`, `category`, inclusive date-only `dateTo`/`endDate`, `dateFrom`/`startDate`, `minPrice`/`maxPrice`, invalid range checks (`400`), and safe deletion of events with cancelled bookings (`204`) while protecting confirmed bookings (`409`).
 - **Bookings (`tests/bookings.test.ts` — 9 tests):** atomic booking decreasing `seatsAvailable`, `totalPrice` snapshot without floating-point drift (`19.99 * 3 = 59.97`), rejection of non-integer/sub-1/string/boolean/over-capacity ticket counts without mutating seats, past-event booking rejection, user-isolated `GET /api/bookings/me`, owner-only cancellation before event start restoring seats, double-cancel prevention, and post-start cancellation rejection.
 
 ## Frontend (`cd frontend && npm run test:coverage`)
 
 ```text
-Test Files  7 passed (7)
-     Tests  14 passed (14)
+Test Files  9 passed (9)
+     Tests  18 passed (18)
 ```
-
-Coverage (`src/**/*.{ts,tsx}`, excluding `main.tsx` and `vite-env.d.ts`):
-
-- **Statements / Lines:** 83.30%
-- **Branch:** 74.66%
-- **Functions:** 57.44%
 
 Covered behaviour:
 
@@ -43,9 +38,10 @@ Covered behaviour:
 - `Home.test.tsx` (1 test): renders upcoming events, searches with filters, books tickets, clears filters.
 - `Admin.test.tsx` (1 test): creates events, adds seats via modal, deletes via confirmation modal.
 - `AuthPages.test.tsx` (2 tests): quick demo login and user registration flows.
+- `Realtime.test.tsx` (3 tests): real-time SSE inventory sync on Dashboard and open `BookModal`, live deletion removal, and live-clock auto-disabling of `Book` once start time passes.
+- `RealtimeHook.test.tsx` (1 test): authenticated SSE stream connection and `Live sync` navbar indicator.
 
-## Production Builds & End-to-End Smoke Verification
+## Production Builds
 
 - `backend`: `npm run build` (`tsc`) — exited with code 0.
 - `frontend`: `npm run build` (`tsc -b && vite build`) — exited with code 0 (`dist/` bundle built cleanly).
-- Live full-stack E2E smoke script verified SPA serving, `/api/health`, `/api/auth/register`, `/api/auth/login`, `/api/events`, `/api/events/search`, `/api/events/:id/book`, `/api/bookings/:id/cancel`, and `DELETE /api/events/:id` against file-backed SQLite.

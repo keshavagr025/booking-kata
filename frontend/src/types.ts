@@ -51,3 +51,18 @@ export interface EventSearchParams {
   minPrice?: string;
   maxPrice?: string;
 }
+
+export type RealtimeEventType =
+  | 'event_created'
+  | 'event_updated'
+  | 'event_deleted'
+  | 'seats_updated';
+
+export interface RealtimeEventPayload {
+  type: RealtimeEventType;
+  eventId: number;
+  event?: EventItem;
+  timestamp: string;
+}
+
+export type StreamStatus = 'live' | 'connecting' | 'offline';

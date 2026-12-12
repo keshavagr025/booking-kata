@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { Clock, MapPin, Ticket } from 'lucide-react';
 import { api } from '../api/client';
+import { useRealtime } from '../context/RealtimeContext';
 import type { BookingItem } from '../types';
-import { canCancel, formatDateTime, formatMoney, getCategoryStyle } from '../utils/eventStatus';
+import { canCancel, formatCountdown, formatDateTime, formatMoney, getCategoryStyle } from '../utils/eventStatus';
 
 export function MyBookings() {
+  const { now, subscribe } = useRealtime();
   const [bookings, setBookings] = useState<BookingItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -24,6 +27,31 @@ export function MyBookings() {
     load().catch((err) => setError(err instanceof Error ? err.message : 'Failed to load bookings.'));
   }, []);
 
+  // Keep event metadata/start-time synced in real time if an admin updates or deletes an event
+  useEffect(() => {
+    return subscribe((payload) => {
+      if (payload.type === 'event_updated' && payload.event) {
+        const evt = payload.event;
+        setBookings((prev) =>
+          prev.map((b) =>
+            b.eventId === evt.id
+              ? { ...b, eventName: evt.name, eventCode: evt.eventCode, venue: evt.venue, startsAt: evt.startsAt }
+              : b
+          )
+        );
+      }
+    });
+  }, [subscribe]);
+
+  const summary = useMemo(() => {
+    const confirmed = bookings.filter((b) => b.status === 'confirmed').length;
+    const cancelled = bookings.filter((b) => b.status === 'cancelled').length;
+    const tickets = bookings
+      .filter((b) => b.status === 'confirmed')
+      .reduce((sum, b) => sum + b.tickets, 0);
+    return { total: bookings.length, confirmed, cancelled, tickets };
+  }, [bookings]);
+
   async function cancel(booking: BookingItem) {
     setBusyId(booking.id);
     setError('');
@@ -41,30 +69,58 @@ export function MyBookings() {
 
   return (
     <section>
-      <h1 className="text-3xl font-bold text-white">My bookings</h1>
-      <p className="mt-2 text-slate-400">Confirmed reservations can be cancelled until the event starts.</p>
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.2em] text-cyan-300">Reservations</p>
+          <h1 className="mt-1 text-3xl font-extrabold text-white">My bookings</h1>
+          <p className="mt-1 text-sm text-slate-400">
+            Confirmed reservations can be cancelled before the event starts; seats return automatically.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:min-w-[290px]">
+          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-3 text-center">
+            <p className="text-lg font-bold text-emerald-300">{summary.confirmed}</p>
+            <p className="text-[11px] text-slate-400">Confirmed</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-3 text-center">
+            <p className="text-lg font-bold text-white">{summary.tickets}</p>
+            <p className="text-[11px] text-slate-400">Active tickets</p>
+          </div>
+          <div className="rounded-2xl border border-white/10 bg-slate-900/70 p-3 text-center">
+            <p className="text-lg font-bold text-rose-300">{summary.cancelled}</p>
+            <p className="text-[11px] text-slate-400">Cancelled</p>
+          </div>
+        </div>
+      </div>
+
       {error && <p className="mt-4 rounded-xl bg-rose-500/10 px-4 py-3 text-sm text-rose-300">{error}</p>}
       {notice && (
-        <p className="mt-4 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
+        <p className="mt-4 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-200">
           {notice}
         </p>
       )}
+
       <div className="mt-6 space-y-4">
         {loading ? (
-          <p className="rounded-2xl border border-white/10 p-10 text-center text-slate-400">Loading bookings…</p>
+          <div className="space-y-3">
+            {[1, 2].map((slot) => (
+              <div key={slot} className="h-32 animate-pulse rounded-2xl border border-white/10 bg-slate-900/50" />
+            ))}
+          </div>
         ) : bookings.length === 0 ? (
-          <p className="rounded-2xl border border-dashed border-white/10 p-10 text-center text-slate-400">
+          <p className="rounded-2xl border border-dashed border-white/10 p-12 text-center text-slate-400">
             You have not booked any tickets yet.
           </p>
         ) : (
           bookings.map((booking) => (
             <article
               key={booking.id}
-              className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/70 p-5 sm:flex-row sm:items-center"
+              className="flex flex-col justify-between gap-4 rounded-2xl border border-white/10 bg-slate-900/75 p-5 shadow-lg backdrop-blur-sm sm:flex-row sm:items-center"
             >
-              <div>
+              <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs text-amber-300">{booking.eventCode}</span>
+                  <span className="font-mono text-xs font-semibold text-amber-300">{booking.eventCode}</span>
                   {booking.category && (
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs font-medium capitalize ring-1 ${getCategoryStyle(
@@ -77,27 +133,39 @@ export function MyBookings() {
                   <span
                     className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                       booking.status === 'cancelled'
-                        ? 'bg-rose-500/15 text-rose-300'
-                        : 'bg-emerald-500/15 text-emerald-300'
+                        ? 'bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30'
+                        : 'bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30'
                     }`}
                   >
                     {booking.status}
                   </span>
+                  <span className="rounded-md bg-white/5 px-2 py-0.5 text-[11px] text-slate-300">
+                    {formatCountdown(booking.startsAt, now)}
+                  </span>
                 </div>
-                <h2 className="mt-1.5 text-lg font-semibold text-white">{booking.eventName}</h2>
-                <p className="text-sm text-slate-400">{booking.venue}</p>
-                <p className="mt-1 text-sm text-slate-300">Event starts: {formatDateTime(booking.startsAt)}</p>
-                <p className="mt-1 text-xs text-slate-400">Booked on: {formatDateTime(booking.bookedAt)}</p>
-                <p className="mt-2 text-sm font-medium text-white">
+
+                <h2 className="text-lg font-bold text-white">{booking.eventName}</h2>
+                <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-300">
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin size={13} className="text-cyan-400" /> {booking.venue}
+                  </span>
+                  <span className="inline-flex items-center gap-1">
+                    <Clock size={13} className="text-violet-400" /> Event starts: {formatDateTime(booking.startsAt)}
+                  </span>
+                </div>
+                <p className="text-xs text-slate-400">Booked on: {formatDateTime(booking.bookedAt)}</p>
+                <p className="inline-flex items-center gap-2 pt-1 text-sm font-semibold text-white">
+                  <Ticket size={14} className="text-amber-300" />
                   {booking.tickets} ticket(s) · {formatMoney(booking.totalPrice)}
                 </p>
               </div>
-              {canCancel(booking) && (
+
+              {canCancel(booking, now) && (
                 <button
                   type="button"
                   disabled={busyId === booking.id}
                   onClick={() => void cancel(booking)}
-                  className="rounded-xl border border-rose-400/40 px-4 py-2 text-sm font-medium text-rose-200 hover:bg-rose-500/10 disabled:opacity-60"
+                  className="shrink-0 rounded-xl border border-rose-400/40 bg-rose-500/10 px-4 py-2 text-sm font-semibold text-rose-200 transition hover:bg-rose-500/20 disabled:opacity-60"
                 >
                   {busyId === booking.id ? 'Cancelling…' : 'Cancel'}
                 </button>
