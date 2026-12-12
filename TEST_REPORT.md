@@ -25,8 +25,8 @@ Covered behaviour:
 ## Frontend (`cd frontend && npm run test:coverage`)
 
 ```text
-Test Files  9 passed (9)
-     Tests  18 passed (18)
+Test Files  10 passed (10)
+     Tests  20 passed (20)
 ```
 
 Covered behaviour:
@@ -40,6 +40,7 @@ Covered behaviour:
 - `AuthPages.test.tsx` (2 tests): quick demo login and user registration flows.
 - `Realtime.test.tsx` (3 tests): real-time SSE inventory sync on Dashboard and open `BookModal`, live deletion removal, and live-clock auto-disabling of `Book` once start time passes.
 - `RealtimeHook.test.tsx` (1 test): authenticated SSE stream connection and `Live sync` navbar indicator.
+- `ThreeD.test.tsx` (2 tests): 3D flippable QR ticket pass (`TicketPass3D`), floating 3D pass (`HeroTicket3D`), and pointer-tracked `Tilt3D` perspective wrapper.
 
 ## Production Builds
 

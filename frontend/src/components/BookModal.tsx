@@ -178,7 +178,7 @@ export function BookModal({ event, onClose, onConfirm }: BookModalProps) {
             <button
               type="submit"
               disabled={busy || !isValidTickets}
-              className="flex-1 rounded-2xl bg-indigo-600 py-2.5 text-sm font-semibold text-white shadow-md shadow-indigo-600/20 hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400 disabled:shadow-none"
+              className="btn-3d flex-1 rounded-2xl bg-indigo-600 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-400"
             >
               {busy ? 'Booking…' : 'Confirm booking'}
             </button>
