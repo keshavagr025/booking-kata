@@ -1,6 +1,13 @@
 import type { AuthResponse, BookingItem, EventItem, EventSearchParams, User } from '../types';
 
 const TOKEN_KEY = 'eventhub_token';
+const RAW_API_BASE = (import.meta.env.VITE_API_URL as string | undefined)?.trim() || '';
+export const API_BASE = RAW_API_BASE.replace(/\/+$/, '');
+
+export function apiUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${API_BASE}${normalized}`;
+}
 
 export function getToken(): string | null {
   return localStorage.getItem(TOKEN_KEY);
@@ -22,7 +29,7 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
     headers.set('Authorization', `Bearer ${token}`);
   }
 
-  const response = await fetch(path, { ...options, headers });
+  const response = await fetch(apiUrl(path), { ...options, headers });
   if (response.status === 204) {
     return undefined as T;
   }

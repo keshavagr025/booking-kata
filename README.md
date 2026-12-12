@@ -53,12 +53,23 @@ npm run dev
 From the repository root:
 
 ```bash
-npm test            # runs all 32 backend tests and 14 frontend tests
+npm test            # runs all 36 backend tests and 22 frontend tests
 npm run test:coverage
 npm run build       # compiles backend TypeScript and builds frontend Vite bundle
 ```
 
 Detailed results are recorded in [TEST_REPORT.md](TEST_REPORT.md).
+
+## Deployment (GitHub Actions, GitHub Pages, Render & Vercel)
+
+1. **GitHub Actions CI (`.github/workflows/ci.yml`):** Automatically runs all backend and frontend tests and production builds on every push/PR to `main`.
+2. **Full-Stack Single-Service Deployment (`render.yaml`):**
+   - Connect `keshavagr025/Incubyte` on **Render** using the included `render.yaml` Blueprint (`SERVE_FRONTEND=true` serves both the API and built React SPA from a single URL).
+3. **GitHub Pages Frontend Deployment (`.github/workflows/deploy-pages.yml`):**
+   - On GitHub: **Settings -> Pages -> Build and deployment -> Source: GitHub Actions**.
+   - Optionally add a Repository Variable `VITE_API_URL` (pointing to your Render/Railway backend URL) under **Settings -> Secrets and variables -> Actions -> Variables**, then push to `main` or trigger the workflow.
+4. **Vercel Frontend Deployment (`frontend/vercel.json`):**
+   - Import the repo with Root Directory `frontend` and set `VITE_API_URL` to your deployed backend URL.
 
 ## API Endpoints
 

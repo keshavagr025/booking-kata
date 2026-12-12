@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { getToken } from '../api/client';
+import { apiUrl, getToken } from '../api/client';
 import type { RealtimeEventPayload, StreamStatus } from '../types';
 
 /** Subscribes to `/api/events/stream` using authenticated fetch streaming with auto-reconnect. */
@@ -29,7 +29,7 @@ export function useEventStream(
       controller = new AbortController();
 
       try {
-        const response = await fetch('/api/events/stream', {
+        const response = await fetch(apiUrl('/api/events/stream'), {
           headers: { Authorization: `Bearer ${token}` },
           signal: controller.signal
         });

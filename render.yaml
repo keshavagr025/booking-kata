@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: eventhub-fullstack
+    runtime: node
+    plan: free
+    buildCommand: npm --prefix backend install --include=dev && npm --prefix backend run build && npm --prefix frontend install --include=dev && npm --prefix frontend run build
+    startCommand: npm --prefix backend start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: SERVE_FRONTEND
+        value: "true"
+      - key: DATABASE_PATH
+        value: ./data/event_booking.db
+      - key: JWT_SECRET
+        generateValue: true
+      - key: CORS_ORIGIN
+        value: https://keshavagr025.github.io,http://localhost:5173
+      - key: SEED_ADMIN_NAME
+        value: EventHub Admin
+      - key: SEED_ADMIN_EMAIL
+        value: admin@eventhub.com
+      - key: SEED_ADMIN_PASSWORD
+        value: Admin@123
