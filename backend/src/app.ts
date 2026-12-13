@@ -33,8 +33,12 @@ export function createApp(db: SqliteDb, config: AppConfig) {
     .map((origin) => origin.trim())
     .filter(Boolean);
 
+  const serveFrontend =
+    process.env.SERVE_FRONTEND === 'true' ||
+    (process.env.NODE_ENV === 'production' && process.env.SERVE_FRONTEND !== 'false');
+
   const app = express();
-  app.use(helmet({ contentSecurityPolicy: process.env.SERVE_FRONTEND === 'true' ? false : undefined }));
+  app.use(helmet({ contentSecurityPolicy: serveFrontend ? false : undefined }));
   app.use(cors({ origin: allowedOrigins.length === 1 ? allowedOrigins[0] : allowedOrigins }));
   app.use(express.json());
 
@@ -49,7 +53,7 @@ export function createApp(db: SqliteDb, config: AppConfig) {
   app.use('/api/bookings', createBookingsRouter(bookingService, config, users));
 
   const frontendDist = path.resolve(__dirname, '../../frontend/dist');
-  if (process.env.SERVE_FRONTEND === 'true' && fs.existsSync(path.join(frontendDist, 'index.html'))) {
+  if (serveFrontend && fs.existsSync(path.join(frontendDist, 'index.html'))) {
     app.use(express.static(frontendDist));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api')) return next();

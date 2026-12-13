@@ -1,4 +1,4 @@
-{
+  {
   "name": "event-ticket-booking-system",
   "version": "1.0.0",
   "private": true,
@@ -12,6 +12,7 @@
     "test:frontend": "npm --prefix frontend test",
     "test": "npm --prefix backend test && npm --prefix frontend test",
     "test:coverage": "npm --prefix backend run test:coverage && npm --prefix frontend run test:coverage",
-    "build": "npm --prefix backend run build && npm --prefix frontend run build"
+    "build": "npm --prefix backend run build && npm --prefix frontend run build",
+    "start": "npm --prefix backend start"
   }
 }
